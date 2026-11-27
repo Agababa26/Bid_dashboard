@@ -858,7 +858,7 @@ function checkNew(){const v=$('#cnew').value.trim(),m=$('#cmsg'),i=$('#cnew'),by
  $('#creq').disabled=!(ok&&by);return ok&&by}
 $('#cnew').oninput=checkNew;$('#cby').oninput=checkNew;
 ['cnew','cby'].forEach(x=>$('#'+x).onkeydown=e=>{if(e.key==='Enter')$('#creq').click()});
-$('#creq').onclick=()=>{if(!checkNew())return;const code=$('#cnew').value.trim(),by=$('#cby').value.trim();
+$('#creq').onclick=()=>{if(!checkNew())return;const code=$('#cnew').value.trim(),by=$('#cby').value.trim()||MEU().name;
  ensureAccount(code);const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
  saveCard(id,{code,by,note:'',status:'Requested',reqDate:today(),name:code,bank:'',exp:''});
  $('#cnew').value='';$('#cby').value='';checkNew();CF.f='all';render();toast(code+' added to Account Records and card requested')};
@@ -897,8 +897,9 @@ function renderC(){
    tr.append(td)}
   cell(inp('bank','Bank / issuer',130));
   {const td=cell(inp('exp','MM/YY',70));if(o.ex)td.insertAdjacentHTML('beforeend',o.ex==='past'?' <span class="pl no">Expired</span>':' <span class="pl wa">Expires soon</span>')}
-  cell(`<span title="${esc(c.note||'')}">${esc(c.reqDate||'—')}${c.by?' · '+esc(c.by):''}</span>${c.note?'<br><span style="color:var(--mu);font-size:12px">'+esc(c.note)+'</span>':''}`);
-  cell(assignDD(c.assignee||'',v=>{saveCard(o.id,{assignee:v});renderC();renderMe()}));
+  {const who=c.by||c.assignee||'';const td=cell(`<div style="font-size:12.5px;color:var(--mu)" title="${esc(c.note||'')}">${esc(c.reqDate||'—')}</div>`);
+   const d=assignDD(who,v=>{saveCard(o.id,{by:v,assignee:''});renderC();renderMe()});d.title='Requested by: this card and its account belong to this person (shown on their My work page)';td.append(d);
+   if(c.note)td.insertAdjacentHTML('beforeend','<div style="color:var(--mu);font-size:12px">'+esc(c.note)+'</div>')}
   {const d=dd(CST,c.status||'Requested',v=>{saveCard(o.id,{status:v,...(v==='Issued'&&!c.issued?{issued:today()}:{})});renderC();renderAttn()},'c s-'+(c.status||'requested').toLowerCase());d.style.minWidth='110px';cell(d)}
   {const td=document.createElement('td'),btn=(t,cls,fn,title)=>{const b=document.createElement('button');b.className='btn'+(cls?' '+cls:'');b.style.cssText='height:26px;padding:0 9px;font-size:12px;margin-top:3px';b.textContent=t;b.title=title||'';b.onclick=fn;return b};
    if(o.st==='tofreeze'){td.innerHTML='<span class="pl no">⚠ Freeze needed</span><br><span style="color:var(--no);font-size:12px">Account suspended</span><br>';td.append(btn('❄ Confirm frozen','p',()=>setFrozen(o.id,true),'I froze this card at the bank'))}
