@@ -43,7 +43,7 @@ h2{font-size:15px;margin:0}
 .dd.s-active{background:var(--oks);color:var(--ok);border-color:transparent;font-weight:600}
 .dd.s-inactive{background:var(--nos);color:var(--no);border-color:transparent;font-weight:600}
 .dd.s-pending{background:var(--was);color:var(--wa);border-color:transparent;font-weight:600}
-.pop{position:fixed;z-index:50;background:var(--card);border:1px solid var(--bd);border-radius:11px;box-shadow:0 12px 32px rgba(10,15,40,.2);padding:6px}
+.pop{position:fixed;z-index:80;background:var(--card);border:1px solid var(--bd);border-radius:11px;box-shadow:0 12px 32px rgba(10,15,40,.2);padding:6px}
 .pop input{width:100%;height:32px;border:1px solid var(--bd);border-radius:8px;padding:0 10px;background:var(--bg);outline:none;margin-bottom:4px}
 .opts{max-height:220px;overflow:auto}
 .opt{padding:7px 10px;border-radius:7px;cursor:pointer}.opt:hover{background:var(--hov)}.opt.sel{background:var(--prs);color:var(--pr);font-weight:600}
