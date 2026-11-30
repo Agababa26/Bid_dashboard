@@ -146,7 +146,15 @@
     if (op.src === 'import' && L('imp') === 'import') return '';
     const edit = (k, n) => (L(k) === 'edit' ? '' : 'You can only view ' + n);
     switch (op.c) {
-      case 'websites': case 'webcreds': case 'webreqs': return edit('web', 'Website Accounts');
+      case 'websites': case 'webcreds': return edit('web', 'Website Accounts');
+      case 'webreqs': {
+        if (L('web') === 'edit') return '';
+        const f = Object.keys(op.data || {});
+        const r = store.webreqs && store.webreqs.get(op.id);
+        const mine = (v) => { const x = String(v || '').trim().toLowerCase(); return !!x && (x === String(p.name || '').toLowerCase() || x === p.email); };
+        if (op.op === 'update' && f.length && f.every((k) => ['status', 'progressAt'].includes(k)) && r && (mine(r.assignee) || mine(r.by))) return '';
+        return 'You can only view Website Accounts';
+      }
       case 'cards': case 'cardsecrets': return edit('card', 'Cards');
       case 'details': return L('rec') === 'edit' ? '' : 'You can only view account details';
       case 'tasks': {

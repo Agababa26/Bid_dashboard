@@ -18,13 +18,17 @@ export async function POST(req) {
   const ops = Array.isArray(body && body.ops) ? body.ops.slice(0, 2000) : [];
   if (!ops.length) return NextResponse.json({ results: [] });
   // check every change against this person's permissions
-  let tasks = null;
+  let tasks = null, wreqs = null;
   const results = [];
   for (const o of ops) {
     let w = whyNot(P, o);
     if (w === 'CHECK_OWN_TASK') {
       if (!tasks) tasks = new Map((await readCollection('tasks')).map((d) => [d.id, d.data]));
       w = isMine(P, 'tasks', tasks.get(String(o.id))) ? '' : 'You can only change your own tasks';
+    }
+    if (w === 'CHECK_OWN_WEBREQ') {
+      if (!wreqs) wreqs = new Map((await readCollection('webreqs')).map((d) => [d.id, d.data]));
+      w = isMine(P, 'webreqs', wreqs.get(String(o.id))) ? '' : 'You can only update website requests assigned to you';
     }
     results.push(w ? { ok: false, error: w, denied: true } : null);
   }
