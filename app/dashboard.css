@@ -333,3 +333,12 @@ body.rpon .trc .bar{left:10px;right:10px;bottom:6px}
 .dd.acc-free>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Websites: rows with a note */
 td.has-note input.ed{background:var(--was);border-color:color-mix(in srgb,var(--wa) 35%,transparent);color:var(--tx);font-weight:500}
+/* website signs in Account Records */
+.cp.wsig{font-size:13px;line-height:1;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center}
+.cp.wsig.live{color:var(--ok)}.cp.wsig.live:hover{background:var(--oks)}
+.cp.wsig.kill{color:var(--no);font-weight:700}.cp.wsig.kill:hover{background:var(--nos)}
+.pop.amenu .opts{max-height:none}
+.pop.amenu .opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px}
+.pop.amenu .opt>i{font-style:normal;font-size:15px;width:18px;text-align:center;line-height:1.3}
+.pop.amenu .opt b{display:block;font-weight:600}
+.pop.amenu .opt small{display:block;color:var(--mu);font-size:11.5px;margin-top:1px}

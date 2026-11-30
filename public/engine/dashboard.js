@@ -90,8 +90,13 @@ function cellEl(x,c,inPanel){const td=document.createElement(inPanel?'div':'td')
   const sp=document.createElement('span');sp.style.cssText='display:inline-flex;align-items:center;gap:4px';sp.append(i);
   if(x[c]){const kb=document.createElement('button');kb.className='cp';kb.style.marginLeft='0';
    if(act==='Killed Domain'){kb.textContent='✕';kb.disabled=true;kb.title='Domain killed';kb.style.color='var(--no)'}
-   else if(act==='Review'){kb.textContent='⚑';kb.title='Marked to be killed, confirm in Website Accounts. Click to unmark';kb.style.color='var(--wa)';kb.onclick=()=>{setAction(x,c,'Active');toast('Unmarked')}}
-   else{kb.textContent='⊘';kb.title='Mark this domain to be killed. It will show in Website Accounts for confirmation';kb.style.color='var(--no)';kb.onclick=()=>{setAction(x,c,'Review');if(!Object.values(WS).some(w=>nrm(w.link)===nrm(x[c])))addW(x[c],x.GEO||'','','','',x['Account ID']);toast('Marked to be killed. Confirm it in Website Accounts')}}
+   else{const rev=act==='Review';kb.textContent=rev?'⊘':'●';kb.className='cp wsig '+(rev?'kill':'live');
+    kb.title=rev?'Marked to be killed (confirm in Website Accounts). Click for options':'Active. Click for options';
+    kb.onclick=e=>{e.stopPropagation();const items=[];
+     if(rev)items.push({ic:'●',col:'var(--ok)',t:'Keep active',d:'Remove the kill mark',fn:()=>{setAction(x,c,'Active');toast('Kept active')}});
+     else items.push({ic:'⊘',col:'var(--no)',t:'Mark to kill',d:'Shows in Website Accounts for confirmation',fn:()=>{setAction(x,c,'Review');if(!Object.values(WS).some(w=>nrm(w.link)===nrm(x[c])))addW(x[c],x.GEO||'','','','',x['Account ID']);toast('Marked to be killed. Confirm it in Website Accounts')}});
+     items.push({ic:'⊖',col:'var(--mu)',t:'Unattach from '+(x['Account ID']||'this account'),d:'The website stays in Website Accounts, with no account',fn:()=>unattachWeb(x,c)});
+     actMenu(kb,items)}}
    sp.append(kb)}
   td.append(sp)}else if(c==='Transferred Date'||c==='Transfer Stage Date'||c==='Account Stopped Time'){const i=document.createElement('input');i.type='date';i.className='in ed';i.style.width='150px';i.value=x[c]||'';i.onchange=()=>{x[c]=i.value;save(x,c,i.value);if(inPanel)afterEdit(x)};td.append(i)}else if(c==='License Status GEO'){td.append(geoInput(x,c))}else if(c==='Final Shutdown Checklist'){if(String(x[c]||'').trim())td.append(clBtn(x));else td.innerHTML='<span style="color:var(--mu)">—</span>'}else if(c==='Account ID'||c==='Account Alias'){const i=document.createElement('input');i.className='in ed'+(c==='Account ID'?' id':'');i.value=x[c]||'';i.placeholder=c==='Account Alias'?'Add alias':'';i.title='Click to edit';i.oninput=()=>{x[c]=i.value};i.onchange=()=>{save(x,c,i.value);if(inPanel)afterEdit(x)};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};td.append(i)}else td.textContent=x[c]??'';return td}
 // ---------- side panel: click an Account ID to see and edit every field ----------
@@ -568,6 +573,16 @@ const DACT=['Active','Review','Killed Domain'];
 function actOf(a,f){return a[f+' Action']||(a[f+' Cancelled']?'Killed Domain':'Active')}
 function wCancelled(a,link){const f=a&&fieldOf(a,link);return f&&actOf(a,f)==='Killed Domain'?(a[f+' Cancelled']||'yes'):''}
 function setAction(a,f,v){const ac=v==='Active'?'':v,cd=v==='Killed Domain'?today():'';a[f+' Action']=ac;a[f+' Cancelled']=cd;save(a,f,a[f],{[f+' Action']:ac,[f+' Cancelled']:cd});render()}
+// small action menu (no search box) used by the website signs
+function actMenu(b,items){const was=pp;closePop();if(was&&was.b===b)return;const r=b.getBoundingClientRect();const p=document.createElement('div');p.className='pop amenu';p.b=b;p.style.left=Math.max(8,Math.min(r.left-10,innerWidth-270))+'px';p.style.top=(r.bottom+4)+'px';p.style.minWidth='250px';
+ const L=document.createElement('div');L.className='opts';items.forEach(it=>{const d=document.createElement('div');d.className='opt';d.innerHTML='<i style="color:'+it.col+'">'+it.ic+'</i><span><b>'+esc(it.t)+'</b>'+(it.d?'<small>'+esc(it.d)+'</small>':'')+'</span>';d.onclick=()=>{closePop();it.fn()};L.append(d)});
+ p.append(L);p.onclick=e=>e.stopPropagation();document.body.append(p);placePop(p,r);pp=p}
+// take a website off an account: the account's Website cell is emptied, the website itself stays (without an account)
+function unattachWeb(a,c){const link=a[c],id=a['Account ID'];if(!link)return;setAccWeb(a,c,'');
+ const real=Object.keys(WS).filter(k=>!WS[k]._v&&nrm(WS[k].link)===nrm(link));
+ real.filter(k=>String(WS[k].acc||'').trim().toLowerCase()===String(id||'').trim().toLowerCase()).forEach(k=>saveW(k,{acc:''}));
+ if(!real.length)addW(link,a.GEO||'','','','','');
+ render();toast(link+' unattached from '+(id||'the account')+' · it stays in Website Accounts with no account')}
 function setAccWeb(a,c,v){a[c]=v;a[c+' Cancelled']='';a[c+' Action']='';save(a,c,v,{[c+' Cancelled']:'',[c+' Action']:''})}
 function linkToAcc(accId,link){const a=rows.find(x=>x['Account ID']===accId),k=nrm(link);if(!a||!k)return;
  if(Object.keys(a).some(c=>isWeb(c)&&nrm(a[c])===k))return;
