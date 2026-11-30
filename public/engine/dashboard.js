@@ -921,7 +921,7 @@ function subCards(){const quiet=()=>{const a=document.activeElement;return a&&a.
 // navigation
 const T={me:['My work','Everything attached to your user name: tasks, accounts, cards, websites and requests.'],users:['Users & Access','Choose who can open each page, who can edit or import, and which account fields they may change.'],task:['Tasks','Assign work to a person with a deadline and track it until it is done.'],card:['Cards','Request cards by Account ID, keep card labels in line with the Account Alias, and confirm freezes when an account is suspended.'],dash:['Dashboard','Overview of account health, ownership and licensing.'],rec:['Account Records','Browse, search and update every account record.'],dir:['Account Directory','Maintain the Account ID and Alias list.'],set:['Dropdown Settings','Manage the options used by table dropdowns.'],imp:['Import / Export','Bring data in or take it out.'],xfer:['Monthly Transfers','Accounts in Preparing, Onboarding or Transferred. Filter by month, GEO, status and license.'],web:['Website Accounts','Every website with its account, vendor and status. Filter inactive or expired ones to take down.'],req:['Monthly Requests','Fill the monthly request list before the 24th. Months lock after that.']};
 
-let WR={},WRF={lk:'all',pr:'all'},WRG='';const WRP=['Requested','In progress','Ready','Done','Rejected'];
+let WR={},WRF={lk:'all',pr:'all',done:false},WRG='';const WRP=['Requested','In progress','Ready','Done','Rejected'];
 const accRow=id=>{const k=String(id||'').trim().toLowerCase();if(!k)return null;const L=rows.filter(x=>String(x['Account ID']||'').trim().toLowerCase()===k);return L.sort((a,b)=>(b.n||0)-(a.n||0))[0]||null};
 function wrInfo(r){const a=accRow(r.account),dup=r.domain&&Object.values(WS).some(w=>!w._v&&nrm(w.link)===nrm(r.domain));
  const lk=r.status==='Done'||r.status==='Rejected'?'closed':!r.account?'noid':!a?'unknown':'linked';return{a,lk,dup,sus:a&&String(a['Account Status']||'').trim()==='Suspended'}}
@@ -958,10 +958,12 @@ function renderWR(){const all=Object.keys(WR).map(id=>({id,r:WR[id],...wrInfo(WR
   g[2].forEach(op=>{const c=base.filter(o=>op[0]==='all'||(op[0]==='open'?o.lk!=='closed':g[3](o)===op[0])).length;const e=document.createElement('option');e.value=op[0];e.textContent=op[1]+'  ('+c+')';e.selected=WRF[g[0]]===op[0];sel.append(e)});
   sel.onchange=()=>{WRF[g[0]]=sel.value;renderWR()};l.innerHTML='<span>'+g[1]+'</span>';l.append(sel);w.append(l)});
  if(any){const c=document.createElement('button');c.className='wclr';c.textContent='✕ Clear filters';c.onclick=()=>{WRF.lk='all';WRF.pr='all';renderWR()};w.append(c)}
+ {const nd=Object.values(WR).filter(r=>r.status==='Done'||r.status==='Rejected').length;if(nd){const t=document.createElement('button');t.className='btn';t.style.cssText='padding:5px 12px;font-size:12.5px';t.textContent=WRF.done?'🙈 Hide done ('+nd+')':'👁 Show done ('+nd+')';t.title=WRF.done?'Hide requests that are already in Websites':'Show requests that are already in Websites, to check or edit them';t.onclick=()=>{WRF.done=!WRF.done;renderWR()};w.append(t)}}
  const q=($('#wrq').value||'').trim().toLowerCase();
  const ord={linked:0,unknown:1,noid:2,closed:3};
- const list=all.filter(o=>G.every(g=>match(o,g))&&(!q||[o.r.domain,o.r.account,o.r.vendor,o.r.by,o.r.assignee,o.r.note,o.a&&o.a['Account Alias']].join(' ').toLowerCase().includes(q))).sort((a,b)=>ord[a.lk]-ord[b.lk]||String(b.r.created||'').localeCompare(String(a.r.created||''))||String(a.r.batch||'').localeCompare(String(b.r.batch||''))||(a.r.bn||0)-(b.r.bn||0));
- $('#wrcnt').textContent=list.length+' of '+all.length+' requests';
+ const nDone=all.filter(o=>o.lk==='closed').length,showDone=WRF.done||WRF.lk==='closed';
+ const list=all.filter(o=>(showDone||o.lk!=='closed')&&G.every(g=>match(o,g))&&(!q||[o.r.domain,o.r.account,o.r.vendor,o.r.by,o.r.assignee,o.r.note,o.a&&o.a['Account Alias']].join(' ').toLowerCase().includes(q))).sort((a,b)=>ord[a.lk]-ord[b.lk]||String(b.r.created||'').localeCompare(String(a.r.created||''))||String(a.r.batch||'').localeCompare(String(b.r.batch||''))||(a.r.bn||0)-(b.r.bn||0));
+ $('#wrcnt').textContent=list.length+' of '+all.length+' requests'+(!showDone&&nDone?' · '+nDone+' done hidden':'');
  const B=$('#wrBody');B.innerHTML='';
  list.forEach(o=>{const r=o.r,tr=document.createElement('tr');tr.className=o.lk==='closed'?'wr-done':o.lk==='linked'?(o.sus?'wr-sus':'wr-link'):'wr-pass';const cell=x=>{const td=document.createElement('td');if(typeof x==='string')td.innerHTML=x;else td.append(x);tr.append(td);return td};
   const inp=(f,ph,wd,list)=>{const i=document.createElement('input');i.className='in ed';i.style.width=wd+'px';i.placeholder=ph;i.value=r[f]||'';if(list)i.setAttribute('list',list);i.onchange=()=>{const v=i.value.trim();if(f==='account'&&v&&!accRow(v))toast(v+' is not in Account Records yet: the request stays passive until it appears');saveWR(o.id,{[f]:v})};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};return i};
@@ -977,14 +979,13 @@ function renderWR(){const all=Object.keys(WR).map(id=>({id,r:WR[id],...wrInfo(WR
    const on=r.status==='Done'||r.status==='Ready';
    const sw=document.createElement('label');sw.className='rsw'+(on?' on':'');sw.title=r.status==='Done'?'Moved to Websites on '+(r.doneAt||''):'Switch on when the website is ready: it moves to the Websites page';
    sw.innerHTML='<input type="checkbox"'+(on?' checked':'')+(r.status==='Done'||r.status==='Rejected'?' disabled':'')+'><i></i><span>'+(r.status==='Done'?'In Websites':r.status==='Ready'?'Ready…':'Ready')+'</span>';
-   sw.querySelector('input').onchange=e=>{if(e.target.checked){if(!wrReady(o.id))e.target.checked=false}else saveWRp(o.id,{status:'In progress'})};
+   sw.querySelector('input').onchange=e=>{if(e.target.checked){if(!wrReady(o.id))e.target.checked=false}else saveWRp(o.id,{status:'Requested'})};
    td.append(sw);
-   if(r.status!=='Done'){const d=dd(['Requested','In progress','Rejected'],r.status==='Ready'?'In progress':(r.status||'Requested'),v=>saveWR(o.id,{status:v}),'c');d.style.cssText+='min-width:104px;margin-left:8px';td.append(d)}
-   else td.insertAdjacentHTML('beforeend','<span style="color:var(--mu);font-size:12px;margin-left:6px">'+esc(r.doneAt||'')+'</span>');
+   if(r.status==='Done')td.insertAdjacentHTML('beforeend','<span style="color:var(--mu);font-size:12px;margin-left:6px">'+esc(r.doneAt||'')+'</span>');
    tr.append(td)}
   {const x=document.createElement('button');x.className='dbtn';x.textContent='🗑 Delete';x.onclick=()=>askDel('Delete this request?',(r.domain||'This website request')+(r.account?' ('+r.account+')':'')+' will be removed.',()=>delWR(o.id));cell(x);tr.lastChild.className='dcol'}
   B.append(tr)});
- if(!list.length)B.innerHTML='<tr><td colspan="11" style="text-align:center;color:var(--mu);padding:26px">'+(all.length?'No requests match these filters.':'No website requests yet. Add one above: the Account ID can be added later.')+'</td></tr>'}
+ if(!list.length)B.innerHTML='<tr><td colspan="11" style="text-align:center;color:var(--mu);padding:26px">'+(all.length?(!showDone&&nDone&&nDone===all.length?'All requests are done and in Websites. Press Show done to see them.':'No requests match these filters.'):'No website requests yet. Add one above: the Account ID can be added later.')+'</td></tr>'}
 function subWR(){const quiet=()=>{const a=document.activeElement;return a&&a.classList&&a.classList.contains('ed')};db.collection('webreqs').onSnapshot(x=>{WR={};x.docs.forEach(d=>WR[d.id]=d.data());if(!quiet())renderWR();renderMe();setTimeout(wrSweep,1500)},()=>{})}
 document.querySelectorAll('#wtabs button').forEach(b=>b.onclick=()=>setWTab(b.dataset.t));
 $('#wrg').append(dd(['',...OPT.GEO],'GEO',v=>{WRG=v}));
