@@ -559,7 +559,7 @@ function renderX(){
 }
 
 // ---------- page 2: website accounts ----------
-let WS={},WC={};const WF={st:'all',ls:'all',dm:'all',vn:'all',cb:'all',k:false},WN={geo:'',acc:''};
+let WS={},WC={};const WF={st:'all',ls:'all',dm:'all',vn:'all',cb:'all',nt:'all',k:false},WN={geo:'',acc:''};
 const nrm=u=>String(u||'').toLowerCase().trim().replace(/^[a-z]+:\/\//,'').replace(/^www\./,'').split(/[\/?#\s]/)[0];
 const accOf=w=>w.acc?(rows.find(x=>x['Account ID']===w.acc)||null):accFor(w.link);
 const accFor=l=>{const k=nrm(l);if(!k)return null;return rows.find(x=>webs(x).some(w=>nrm(w)===k))||null};
@@ -600,7 +600,8 @@ function renderW(){
  $('#wCards').innerHTML=cs('Websites',all.length,'⌁','var(--prs)','var(--pr)')+cs('Active',all.filter(o=>o.st==='Active').length,'✓','var(--oks)','var(--ok)')+cs('Suspended',all.filter(o=>o.st==='Suspended').length,'⏸','var(--nos)','var(--no)')+cs('License denied',all.filter(o=>o.ls==='License Denied').length,'!','var(--nos)','var(--no)')+cs('To review',all.filter(o=>o.ac==='Review').length,'⚑','var(--was)','var(--wa)')+cs('No account found',all.filter(o=>o.st==='none').length,'?','var(--was)','var(--wa)');
  const G=[['st','Status',[['all','All'],['Active','Active'],['Suspended','Suspended'],['Requested','Requested'],['none','No account']],o=>o.st],['ls','License',[['all','All'],['License Obtained','License Obtained'],['Apply for License','Apply for License'],['License Denied','License Denied']],o=>o.ls],['dm','Domain',[['all','All'],['Active','Active'],['Review','To review'],['Killed Domain','Killed']],o=>o.ac]];
  {const gV=o=>String(WS[o.id]&&WS[o.id].vendor||'').trim()||'—',gB=o=>String(WS[o.id]&&WS[o.id].by||'').trim()||'—',opts=f=>{const c={};all.forEach(o=>{const v=f(o);c[v]=(c[v]||0)+1});return [['all','All'],...Object.keys(c).sort((a,b)=>(a==='—')-(b==='—')||c[b]-c[a]||a.localeCompare(b)).map(v=>[v,v==='—'?'Not set':esc(v)])]};
-  G.push(['vn','Vendor',opts(gV),gV],['cb','Created by',opts(gB),gB]);
+  const gN=o=>String(WS[o.id]&&WS[o.id].note||'').trim()?'yes':'no';
+  G.push(['vn','Vendor',opts(gV),gV],['cb','Created by',opts(gB),gB],['nt','Note',[['all','All'],['yes','Has a note'],['no','No note']],gN]);
   G.forEach(g=>{if(WF[g[0]]!=='all'&&!g[2].some(o=>o[0]===WF[g[0]]))WF[g[0]]='all'})}
  {const w=$('#wfs');w.innerHTML='';let any=false;
   G.forEach((g,i)=>{const base=all.filter(o=>G.every((g2,j)=>j===i||WF[g2[0]]==='all'||g2[3](o)===WF[g2[0]]));
@@ -613,16 +614,17 @@ function renderW(){
   +(rl.length?`<button class="fb" id="wrb" style="background:var(--was);color:var(--wa);border-color:var(--wa)"><b>⏳ ${rl.length}</b><div>Website${rl.length>1?'s':''} under review: the account is suspended, waiting to be clarified<br><span>${ids10(rl)}</span></div><em>${WF.k==='rev'?'Show all websites':'Show only these →'}</em></button>`:'');
  if(kl.length)$('#wkb').onclick=()=>{WF.k=WF.k==='kill'?false:'kill';renderW()};if(rl.length)$('#wrb').onclick=()=>{WF.k=WF.k==='rev'?false:'rev';renderW()};
  if((WF.k==='kill'&&!kl.length)||(WF.k==='rev'&&!rl.length))WF.k=false;
- const list=all.filter(o=>(!WF.k||(WF.k==='kill'?o.kill:o.rev))&&G.every(g=>WF[g[0]]==='all'||g[3](o)===WF[g[0]])&&(!q||[WS[o.id].link,WS[o.id].vendor,WS[o.id].by,WS[o.id].geo,WS[o.id].acc,WS[o.id].note,o.a&&o.a['Account ID'],o.a&&o.a['Account Alias']].join(' ').toLowerCase().includes(q)));
+ const list=all.filter(o=>(!WF.k||(WF.k==='kill'?o.kill:o.rev))&&G.every(g=>WF[g[0]]==='all'||g[3](o)===WF[g[0]])&&(!q||[WS[o.id].link,WS[o.id].vendor,WS[o.id].by,WS[o.id].geo,WS[o.id].acc,WS[o.id].note,WS[o.id].comment,o.a&&o.a['Account ID'],o.a&&o.a['Account Alias']].join(' ').toLowerCase().includes(q)));
  list.sort((x,y)=>(y.kill-x.kill)||(y.rev-x.rev));
  $('#wcnt').textContent=list.length+' of '+all.length+' websites';
  const B=$('#wBody');B.innerHTML='';
- list.forEach(o=>{const w=WS[o.id],tr=document.createElement('tr');if(o.kill)tr.className='wkill';else if(o.rev)tr.className='wrev';if(w._v)tr.title='Listed in Account Records only (not in the Websites tab)';const _x=0,cell=el=>{const td=document.createElement('td');if(typeof el==='string')td.innerHTML=el;else td.append(el);tr.append(td)};
+ list.forEach(o=>{const w=WS[o.id],tr=document.createElement('tr');if(o.kill)tr.className='wkill';else if(o.rev)tr.className='wrev';if(w._v)tr.title='Listed in Account Records only (not in the Websites tab)';const _x=0,cell=el=>{const td=document.createElement('td');if(typeof el==='string')td.innerHTML=el;else td.append(el);tr.append(td);return td};
   const inp=(f,p,wd)=>{const i=document.createElement('input');i.className='in ed';i.style.width=wd+'px';i.placeholder=p;i.value=w[f]||'';i.onchange=()=>{const nv=i.value.trim(),old=w[f];saveW(o.id,{[f]:nv});if(f==='link'&&o.a&&nv&&nv!==old){relinkInAcc(o.a,old,nv);render()}};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};return i};
   {const raw=String(w.acc||'').trim(),free=!o.a&&raw;const ad=dd(accIds(),o.a?o.a['Account ID']:(raw||'Select…'),v=>{if(o.a&&o.a['Account ID']!==v)unlinkFromAcc(o.a,w.link);saveW(o.id,{acc:v});linkToAcc(v,w.link);render()},'c'+(free?' acc-free':''));ad.style.minWidth='120px';
    if(free){ad.title='Written in the sheet as “'+raw+'”. This is not an Account ID in Account Records. Pick one to link the website to an account.';ad.style.maxWidth='230px'}cell(ad)}
   cell(o.a&&o.a['Account Alias']?esc(o.a['Account Alias']):'<span style="color:var(--mu)">—</span>');
   cell(inp('link','Website link',230));
+  {const td=cell(inp('note','Add note',200));const n=String(w.note||'').trim();if(n){td.classList.add('has-note');td.title=n}}
   cell(dd(OPT.GEO,w.geo||'Select…',v=>saveW(o.id,{geo:v}),'c'));
   if(true){const sp=document.createElement('span');sp.style.cssText='display:flex;gap:2px;align-items:center';const i=document.createElement('input');i.className='in ed';i.type='text';i.autocomplete='off';i.style.width='150px';i.placeholder='IP / password';i.value=(WC[o.id]&&WC[o.id].secret)||'';i.onchange=()=>saveC(o.id,i.value);i.onkeydown=e=>{if(e.key==='Enter')i.blur()};const t=document.createElement('button');t.className='cp';t.textContent='👁';t.title='Show or hide';t.onclick=()=>{i.type=i.type==='password'?'text':'password'};sp.append(i,t);cell(sp)}
   else cell('<span class="pl mu">Restricted</span>');
@@ -633,7 +635,7 @@ function renderW(){
   if(o.a&&o.f){const d=dd(DACT,o.ac,v=>{setAction(o.a,o.f,v);toast(v==='Killed Domain'?'Domain killed':v==='Review'?'Marked for review':'Domain active')},'c'+(o.ac==='Killed Domain'?' s-inactive':o.ac==='Review'?' s-pending':''));d.style.minWidth='104px';d.style.marginLeft='6px';td.append(d)}tr.append(td)}
   {const d=document.createElement('button');d.className='dbtn';d.textContent='🗑 Delete';d.onclick=()=>askDel('Delete this website?',(WS[o.id]&&WS[o.id].link||'This website')+(o.a?' (account '+(o.a['Account ID']||'')+')':'')+' will be removed here and cleared from the account in Account Records.',()=>delW(o.id));cell(d);tr.lastChild.className='dcol'}B.append(tr)});
  if(!reconDone&&rows.length&&Object.keys(WS).length&&db){reconDone=true;setTimeout(reconcile,0)}
- if(!list.length)B.innerHTML='<tr><td colspan="9" style="text-align:center;color:var(--mu);padding:26px">'+(all.length?'No websites match these filters.':'No websites yet. Add one above, or import them from Account Records.')+'</td></tr>'}
+ if(!list.length)B.innerHTML='<tr><td colspan="13" style="text-align:center;color:var(--mu);padding:26px">'+(all.length?'No websites match these filters.':'No websites yet. Add one above, or import them from Account Records.')+'</td></tr>'}
 function subWeb(){
  const quiet=()=>{const a=document.activeElement;return a&&a.classList&&a.classList.contains('ed')};
  db.collection('websites').onSnapshot(x=>{READY.web=1;WS={};x.docs.forEach(d=>WS[d.id]=d.data());if(!quiet())renderW();renderAttn()},()=>{});

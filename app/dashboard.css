@@ -331,3 +331,5 @@ body.rpon .trc .bar{left:10px;right:10px;bottom:6px}
 /* Websites: an Account ID cell holding a name that is not in Account Records */
 .dd.acc-free{color:var(--wa);font-style:italic}
 .dd.acc-free>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Websites: rows with a note */
+td.has-note input.ed{background:var(--was);border-color:color-mix(in srgb,var(--wa) 35%,transparent);color:var(--tx);font-weight:500}
