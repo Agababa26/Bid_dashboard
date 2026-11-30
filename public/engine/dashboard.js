@@ -449,7 +449,7 @@ function renderMe(){const box=$('#meBody');if(!box)return;const m=MEU();
  h+=sec('My websites',webs.length,['Website','Account','GEO','Vendor','IP / root password'],webs.map(id=>{const w=WS[id];return '<tr><td><b>'+esc(w.link)+'</b></td><td>'+esc(w.acc||'—')+'</td><td>'+esc(w.geo||'—')+'</td><td>'+esc(w.vendor||'—')+'</td><td style="font-family:ui-monospace,monospace">'+esc((WC[id]&&WC[id].secret)||'—')+'</td></tr>'}).join(''),'No websites assigned to you.');
  h+=sec('Website requests I made',wmine.length,['Domain','Account ID','Assigned to','Note','Progress'],wmine.map(([,r])=>'<tr><td>'+esc(r.domain||'—')+'</td><td>'+esc(r.account||'—')+'</td><td>'+(r.assignee?esc(r.assignee):'<span style="color:var(--mu)">Not assigned</span>')+'</td><td>'+esc(r.note||'')+'</td><td>'+esc(r.status||'Requested')+'</td></tr>').join(''),'No website requests from you.');
  box.innerHTML=h;
- box.querySelectorAll('[data-wr]').forEach(td=>{const id=td.dataset.wr,r=WR[id];const d=dd(WRP.filter(p=>p!=='Done'),r.status||'Requested',v=>{const p={status:v,progressAt:today()};WR[id]={...WR[id],...p};renderMe();renderWR();if(db){flash('Saving…',0);db.collection('webreqs').doc(id).update(p).then(()=>flash('● Saved',1)).catch(()=>{flash('Not saved',0)})}},'c');d.style.minWidth='110px';td.append(d);
+ box.querySelectorAll('[data-wr]').forEach(td=>{const id=td.dataset.wr,r=WR[id];const d=dd(WRP.filter(p=>p!=='Done'),r.status||'Requested',v=>{if(v==='Ready'){if(!wrReady(id))renderMe();return}saveWRp(id,{status:v,progressAt:today()})},'c');d.style.minWidth='110px';td.append(d);
   if(PL('web')==='edit'||PERM().admin){const b=document.createElement('button');b.className='btn';b.style.cssText='margin-left:6px;padding:3px 9px;font-size:12px';b.textContent='Open';b.title='Open it in Website Accounts → Website requests';b.onclick=()=>{const n=document.querySelector('.nav[data-v="web"]');if(n)n.click();setWTab('req');$('#wrq').value=r.domain||r.account||'';renderWR()};td.append(b)}});
  box.querySelectorAll('[data-tk]').forEach(td=>{const id=td.dataset.tk,t=TK[id];const d=dd(TST,t.status||'To do',v=>{const p={status:v,doneAt:v==='Done'?today():''};TK[id]={...TK[id],...p};renderMe();renderTasks();if(db){flash('Saving…',0);db.collection('tasks').doc(id).update(p).then(()=>flash('● Saved',1)).catch(()=>{})}},'c');d.style.minWidth='110px';td.append(d)})}
 
@@ -927,8 +927,23 @@ function wrInfo(r){const a=accRow(r.account),dup=r.domain&&Object.values(WS).som
  const lk=r.status==='Done'||r.status==='Rejected'?'closed':!r.account?'noid':!a?'unknown':'linked';return{a,lk,dup,sus:a&&String(a['Account Status']||'').trim()==='Suspended'}}
 function saveWR(id,patch){WR[id]={...(WR[id]||{}),...patch};renderWR();if(!db)return;flash('Saving…',0);db.collection('webreqs').doc(id).set(WR[id]).then(()=>flash('● Saved',1)).catch(()=>{flash('Not saved',0);toast('Could not save')})}
 function delWR(id){delete WR[id];if(db)db.collection('webreqs').doc(id).delete().catch(()=>toast('Could not delete'));renderWR();toast('Request removed')}
-function wrCreate(id){const r=WR[id],o=wrInfo(r);if(o.lk!=='linked')return toast('Add an Account ID that exists in Account Records first');if(!r.domain)return toast('Enter the domain first');if(o.dup)return toast('This website is already listed');
- const g=r.geo||o.a.GEO||'';const wid=addW(r.domain,g,r.vendor||'',r.by||'','',o.a['Account ID']);saveWR(id,{status:'Done',websiteId:wid,doneAt:today(),geo:g});toast('Website created and linked to '+o.a['Account ID'])}
+// Ready = move it to Websites. Works with or without an Account ID.
+const WR_BUSY=new Set();
+const canWeb=()=>PERM().admin||PL('web')==='edit';
+function wrReady(id,quiet){const r=WR[id];if(!r||r.status==='Done'||WR_BUSY.has(id))return false;
+ if(!r.domain){if(!quiet)toast('Enter the domain first, then switch on Ready');return false}
+ if(!canWeb()){saveWRp(id,{status:'Ready'});if(!quiet)toast('Marked Ready · it moves to Websites as soon as someone who can edit Websites opens the dashboard');return true}
+ WR_BUSY.add(id);const o=wrInfo(r);
+ const ex=Object.keys(WS).find(k=>!WS[k]._v&&nrm(WS[k].link)===nrm(r.domain));
+ if(ex){saveWR(id,{status:'Done',websiteId:ex,doneAt:today()});WR_BUSY.delete(id);if(!quiet)toast(r.domain+' is already in Websites · request closed');return true}
+ const acc=o.lk==='linked'?o.a['Account ID']:'';const g=r.geo||(o.a&&o.a.GEO)||'';
+ const wid=addW(r.domain,g,r.vendor||'',r.by||'','',acc);if(r.assignee)saveW(wid,{assignee:r.assignee});
+ saveWR(id,{status:'Done',websiteId:wid,doneAt:today(),geo:g});WR_BUSY.delete(id);
+ if(!quiet)toast(r.domain+' moved to Websites'+(acc?' and attached to '+acc:r.account?' · '+r.account+' is not in Account Records, so no account was attached':' · no account attached yet'));return true}
+// progress-only update (allowed for the person the request is assigned to)
+function saveWRp(id,p){WR[id]={...WR[id],...p};renderWR();renderMe();if(db){flash('Saving…',0);db.collection('webreqs').doc(id).update(p).then(()=>flash('● Saved',1)).catch(()=>flash('Not saved',0))}}
+// anything someone marked Ready moves over as soon as an editor has the dashboard open
+function wrSweep(){if(!canWeb()||!Object.keys(WS).length&&!rows.length)return;Object.keys(WR).forEach(id=>{const r=WR[id];if(r&&r.status==='Ready'&&r.domain)wrReady(id,true)})}
 function setWTab(t){S.wtab=t;$('#wpane-list').style.display=t==='list'?'':'none';$('#wpane-req').style.display=t==='req'?'':'none';document.querySelectorAll('#wtabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));delModesOff();if(t==='req')renderWR()}
 function renderWR(){const all=Object.keys(WR).map(id=>({id,r:WR[id],...wrInfo(WR[id])}));
  const open=all.filter(o=>o.lk!=='closed');$('#wrqn').textContent=open.length||'';
@@ -958,13 +973,19 @@ function renderWR(){const all=Object.keys(WR).map(id=>({id,r:WR[id],...wrInfo(WR
   cell(inp('vendor','Vendor',110));cell('<span title="Created this request">'+esc(r.by||'—')+'</span>');
   {const d=assignDD(r.assignee||'',v=>{saveWR(o.id,{assignee:v});renderMe();if(v)toast('Assigned to '+v+' · it shows on their My work page')});d.title='Who should do this work';cell(d)}
   cell(inp('note','Note',150));
-  {const td=document.createElement('td');td.style.whiteSpace='nowrap';if(r.status==='Done'){td.innerHTML='<span style="color:var(--mu)">'+esc(r.doneAt||'')+'</span>'}else{const d=dd(WRP.filter(p=>p!=='Done'),r.status||'Requested',v=>saveWR(o.id,{status:v}),'c');d.style.minWidth='100px';td.append(d);
-    if(o.lk==='linked'&&r.status!=='Rejected'){const b=document.createElement('button');b.className='btn p';b.style.cssText='margin-left:6px;padding:4px 10px;font-size:12px';b.textContent='✓ Create website';b.disabled=!r.domain||o.dup;b.title=!r.domain?'Enter the domain first':o.dup?'Already listed in Websites':'Add to Websites and attach to '+o.a['Account ID'];b.onclick=()=>askDel('Create this website?',(r.domain)+' will be added to Websites, attached to '+o.a['Account ID']+' and written to its Website column in Account Records.',()=>wrCreate(o.id),'Create');td.append(b)}}
+  {const td=document.createElement('td');td.style.whiteSpace='nowrap';
+   const on=r.status==='Done'||r.status==='Ready';
+   const sw=document.createElement('label');sw.className='rsw'+(on?' on':'');sw.title=r.status==='Done'?'Moved to Websites on '+(r.doneAt||''):'Switch on when the website is ready: it moves to the Websites page';
+   sw.innerHTML='<input type="checkbox"'+(on?' checked':'')+(r.status==='Done'||r.status==='Rejected'?' disabled':'')+'><i></i><span>'+(r.status==='Done'?'In Websites':r.status==='Ready'?'Ready…':'Ready')+'</span>';
+   sw.querySelector('input').onchange=e=>{if(e.target.checked){if(!wrReady(o.id))e.target.checked=false}else saveWRp(o.id,{status:'In progress'})};
+   td.append(sw);
+   if(r.status!=='Done'){const d=dd(['Requested','In progress','Rejected'],r.status==='Ready'?'In progress':(r.status||'Requested'),v=>saveWR(o.id,{status:v}),'c');d.style.cssText+='min-width:104px;margin-left:8px';td.append(d)}
+   else td.insertAdjacentHTML('beforeend','<span style="color:var(--mu);font-size:12px;margin-left:6px">'+esc(r.doneAt||'')+'</span>');
    tr.append(td)}
   {const x=document.createElement('button');x.className='dbtn';x.textContent='🗑 Delete';x.onclick=()=>askDel('Delete this request?',(r.domain||'This website request')+(r.account?' ('+r.account+')':'')+' will be removed.',()=>delWR(o.id));cell(x);tr.lastChild.className='dcol'}
   B.append(tr)});
  if(!list.length)B.innerHTML='<tr><td colspan="11" style="text-align:center;color:var(--mu);padding:26px">'+(all.length?'No requests match these filters.':'No website requests yet. Add one above: the Account ID can be added later.')+'</td></tr>'}
-function subWR(){const quiet=()=>{const a=document.activeElement;return a&&a.classList&&a.classList.contains('ed')};db.collection('webreqs').onSnapshot(x=>{WR={};x.docs.forEach(d=>WR[d.id]=d.data());if(!quiet())renderWR();renderMe()},()=>{})}
+function subWR(){const quiet=()=>{const a=document.activeElement;return a&&a.classList&&a.classList.contains('ed')};db.collection('webreqs').onSnapshot(x=>{WR={};x.docs.forEach(d=>WR[d.id]=d.data());if(!quiet())renderWR();renderMe();setTimeout(wrSweep,1500)},()=>{})}
 document.querySelectorAll('#wtabs button').forEach(b=>b.onclick=()=>setWTab(b.dataset.t));
 $('#wrg').append(dd(['',...OPT.GEO],'GEO',v=>{WRG=v}));
 $('#wrq').oninput=renderWR;delMode('wrdm','wrBody');

@@ -317,3 +317,14 @@ body.rpon .trc .l{font-size:12.5px;white-space:normal;line-height:1.2}
 body.rpon .trc .n{font-size:20px}
 body.rpon .trc .bar{left:10px;right:10px;bottom:6px}
 .rpn .detb{height:28px}
+
+/* Ready switch on website requests */
+.rsw{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--mu);vertical-align:middle;user-select:none}
+.rsw input{position:absolute;opacity:0;width:0;height:0}
+.rsw i{position:relative;width:34px;height:19px;border-radius:999px;background:color-mix(in srgb,var(--mu) 35%,var(--card));transition:background .15s;flex:none}
+.rsw i::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.rsw.on i,.rsw input:checked+i{background:var(--ok)}
+.rsw.on i::after,.rsw input:checked+i::after{transform:translateX(15px)}
+.rsw.on span{color:var(--ok)}
+.rsw input:disabled+i{opacity:.75;cursor:default}
+.rsw input:focus-visible+i{outline:2px solid var(--pr);outline-offset:2px}
