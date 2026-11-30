@@ -613,13 +613,14 @@ function renderW(){
   +(rl.length?`<button class="fb" id="wrb" style="background:var(--was);color:var(--wa);border-color:var(--wa)"><b>⏳ ${rl.length}</b><div>Website${rl.length>1?'s':''} under review: the account is suspended, waiting to be clarified<br><span>${ids10(rl)}</span></div><em>${WF.k==='rev'?'Show all websites':'Show only these →'}</em></button>`:'');
  if(kl.length)$('#wkb').onclick=()=>{WF.k=WF.k==='kill'?false:'kill';renderW()};if(rl.length)$('#wrb').onclick=()=>{WF.k=WF.k==='rev'?false:'rev';renderW()};
  if((WF.k==='kill'&&!kl.length)||(WF.k==='rev'&&!rl.length))WF.k=false;
- const list=all.filter(o=>(!WF.k||(WF.k==='kill'?o.kill:o.rev))&&G.every(g=>WF[g[0]]==='all'||g[3](o)===WF[g[0]])&&(!q||[WS[o.id].link,WS[o.id].vendor,WS[o.id].by,WS[o.id].geo,o.a&&o.a['Account ID'],o.a&&o.a['Account Alias']].join(' ').toLowerCase().includes(q)));
+ const list=all.filter(o=>(!WF.k||(WF.k==='kill'?o.kill:o.rev))&&G.every(g=>WF[g[0]]==='all'||g[3](o)===WF[g[0]])&&(!q||[WS[o.id].link,WS[o.id].vendor,WS[o.id].by,WS[o.id].geo,WS[o.id].acc,WS[o.id].note,o.a&&o.a['Account ID'],o.a&&o.a['Account Alias']].join(' ').toLowerCase().includes(q)));
  list.sort((x,y)=>(y.kill-x.kill)||(y.rev-x.rev));
  $('#wcnt').textContent=list.length+' of '+all.length+' websites';
  const B=$('#wBody');B.innerHTML='';
  list.forEach(o=>{const w=WS[o.id],tr=document.createElement('tr');if(o.kill)tr.className='wkill';else if(o.rev)tr.className='wrev';if(w._v)tr.title='Listed in Account Records only (not in the Websites tab)';const _x=0,cell=el=>{const td=document.createElement('td');if(typeof el==='string')td.innerHTML=el;else td.append(el);tr.append(td)};
   const inp=(f,p,wd)=>{const i=document.createElement('input');i.className='in ed';i.style.width=wd+'px';i.placeholder=p;i.value=w[f]||'';i.onchange=()=>{const nv=i.value.trim(),old=w[f];saveW(o.id,{[f]:nv});if(f==='link'&&o.a&&nv&&nv!==old){relinkInAcc(o.a,old,nv);render()}};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};return i};
-  {const ad=dd(accIds(),o.a?o.a['Account ID']:'Select…',v=>{if(o.a&&o.a['Account ID']!==v)unlinkFromAcc(o.a,w.link);saveW(o.id,{acc:v});linkToAcc(v,w.link);render()},'c');ad.style.minWidth='120px';cell(ad)}
+  {const raw=String(w.acc||'').trim(),free=!o.a&&raw;const ad=dd(accIds(),o.a?o.a['Account ID']:(raw||'Select…'),v=>{if(o.a&&o.a['Account ID']!==v)unlinkFromAcc(o.a,w.link);saveW(o.id,{acc:v});linkToAcc(v,w.link);render()},'c'+(free?' acc-free':''));ad.style.minWidth='120px';
+   if(free){ad.title='Written in the sheet as “'+raw+'”. This is not an Account ID in Account Records. Pick one to link the website to an account.';ad.style.maxWidth='230px'}cell(ad)}
   cell(o.a&&o.a['Account Alias']?esc(o.a['Account Alias']):'<span style="color:var(--mu)">—</span>');
   cell(inp('link','Website link',230));
   cell(dd(OPT.GEO,w.geo||'Select…',v=>saveW(o.id,{geo:v}),'c'));

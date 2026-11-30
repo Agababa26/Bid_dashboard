@@ -328,3 +328,6 @@ body.rpon .trc .bar{left:10px;right:10px;bottom:6px}
 .rsw.on span{color:var(--ok)}
 .rsw input:disabled+i{opacity:.75;cursor:default}
 .rsw input:focus-visible+i{outline:2px solid var(--pr);outline-offset:2px}
+/* Websites: an Account ID cell holding a name that is not in Account Records */
+.dd.acc-free{color:var(--wa);font-style:italic}
+.dd.acc-free>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
