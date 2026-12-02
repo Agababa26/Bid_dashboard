@@ -342,3 +342,13 @@ td.has-note input.ed{background:var(--was);border-color:color-mix(in srgb,var(--
 .pop.amenu .opt>i{font-style:normal;font-size:15px;width:18px;text-align:center;line-height:1.3}
 .pop.amenu .opt b{display:block;font-weight:600}
 .pop.amenu .opt small{display:block;color:var(--mu);font-size:11.5px;margin-top:1px}
+/* cards inside Account details */
+.dcards{grid-column:1/-1;margin-top:6px}
+.dcards .dsec{display:flex;align-items:center;gap:6px}
+.dcards .dsec small{background:var(--hov);border-radius:999px;padding:1px 7px;font-size:11px;color:var(--mu)}
+.dcempty{color:var(--mu);font-size:13px;padding:6px 0 10px}
+.dcard{display:grid;grid-template-columns:1.6fr .6fr .7fr .8fr auto;gap:10px;align-items:center;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:6px 0;background:var(--card)}
+.dcf>span:not(.pl){display:block;font-size:11px;color:var(--mu);margin-bottom:2px}
+.dcf b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;letter-spacing:.02em}
+.dca{display:flex;gap:4px}
+@media (max-width:640px){.dcard{grid-template-columns:1fr 1fr}}

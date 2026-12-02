@@ -423,6 +423,24 @@ function openDetails(x){const id=String(x['Account ID']||'').trim();if(!id)retur
    const i=document.createElement(big?'textarea':'input');i.className='in';i.dataset.h=h;i.value=vals[h]||'';i.disabled=ro;if(/date of birth|birth ?date|\bdob\b/i.test(h))i.placeholder='DD.MM.YYYY';
    if(big)i.rows=2;l.append(t,i);area.append(l)})})};
  draw();
+ // cards of this account (read from the Cards page; edit them there)
+ if(PERM().admin||PL('card')!=='hidden'){const cs=Object.keys(CD).filter(k=>String(CD[k].code||'').trim().toLowerCase()===id.toLowerCase());
+  const box=document.createElement('div');box.className='dcards';
+  box.innerHTML='<div class="dsec">💳 Cards <small>'+cs.length+'</small><button class="btn" data-go="1" style="margin-left:auto;padding:3px 10px;font-size:12px">Open in Cards →</button></div>';
+  if(!cs.length)box.insertAdjacentHTML('beforeend','<div class="dcempty">No card for '+esc(id)+' yet. Request one on the Cards page.</div>');
+  cs.forEach(k=>{const c=CD[k],sec=CS[k]||{},num=String(sec.number||'').replace(/\s/g,''),cvv=String(sec.cvv||''),l4=num?num.slice(-4):String(c.last4||'');
+   const grp=v=>v.replace(/(\d{4})(?=\d)/g,'$1 ');const st=c.frozen?'<span class="pl no">Frozen</span>':'<span class="pl '+(c.status==='Issued'?'ok':'mu')+'">'+esc(c.status||'Requested')+'</span>';
+   const r=document.createElement('div');r.className='dcard';
+   r.innerHTML='<div class="dcf"><span>Card number</span><b class="num" data-v="'+esc(grp(num))+'" data-m="'+(num?'•••• •••• •••• '+esc(l4):l4?'•••• '+esc(l4):'—')+'">'+(num?'•••• •••• •••• '+esc(l4):l4?'•••• '+esc(l4):'—')+'</b></div>'
+    +'<div class="dcf"><span>CVV</span><b class="cvv" data-v="'+esc(cvv)+'" data-m="'+(cvv?'•••':'—')+'">'+(cvv?'•••':'—')+'</b></div>'
+    +'<div class="dcf"><span>Expiry</span><b>'+esc(c.exp||'—')+'</b></div>'
+    +'<div class="dcf"><span>Status</span>'+st+'</div>'
+    +'<div class="dca">'+(num||cvv?'<button class="cp" data-a="eye" title="Show or hide">👁</button>':'')+(num?'<button class="cp" data-a="cpn" title="Copy card number">⧉</button>':'')+'</div>';
+   r.querySelector('[data-a="eye"]')&&(r.querySelector('[data-a="eye"]').onclick=()=>r.querySelectorAll('[data-v]').forEach(b=>{const show=b.textContent===b.dataset.m;b.textContent=show?(b.dataset.v||'—'):b.dataset.m}));
+   r.querySelector('[data-a="cpn"]')&&(r.querySelector('[data-a="cpn"]').onclick=async()=>{try{await navigator.clipboard.writeText(num);toast('Card number copied')}catch(e){toast('Copy not allowed here')}});
+   box.append(r)});
+  box.querySelector('[data-go]').onclick=()=>{closeDetails();const n=document.querySelector('.nav[data-v="card"]');if(n)n.click();const q=$('#cq');if(q){q.value=id;renderC()}};
+  area.after(box)}
 
  const ua=Object.keys(d).find(k=>/^updated at$/i.test(k)),ub=Object.keys(d).find(k=>/^updated by$/i.test(k));
  m.querySelector('.upd').textContent=ro?'👁 View only':(d[ua]?'Last saved '+d[ua]+(d[ub]?' by '+d[ub]:''):'Not saved yet');
