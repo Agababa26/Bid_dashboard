@@ -809,7 +809,15 @@ async function syncSheet(manual){if(SY.st==='busy')return;setSY('busy','Reading 
 const READY={};let syT=null;async function startSync(){const t0=Date.now();while(db&&!(READY.acc&&READY.web&&READY.card)&&Date.now()-t0<20000)await new Promise(r=>setTimeout(r,300));
  // the sheet was read when the page opened; it is read again on refresh or with Sync now
  SY.at=Date.now();SY.last={acc:rows.length,web:Object.keys(WS).filter(k=>!WS[k]._v).length,card:Object.keys(CD).length};setSY(db&&READY.acc?'ok':'err',db&&READY.acc?'Loaded from the sheet when the page opened.':'Could not read the sheet. Open /check to see why.');setInterval(drawSY,30000)}
-$('#gsl').href=GS.url;$('#gss').onclick=()=>syncSheet(true);$('#gsb').onclick=()=>{document.querySelector('.nav[data-v="imp"]').click()};drawSY();
+$('#gsl').href=GS.url;$('#gss').onclick=()=>syncSheet(true);
+// Refresh: read the sheet again but keep this page, filters and search. Never while a change is still saving.
+let RFB=false;async function refreshNow(){const b=$('#rfb');if(!b||RFB)return;RFB=true;b.disabled=true;
+ const busy=()=>!!(window.claude&&claude.__busy&&claude.__busy())||/Saving/.test(($('#sv')||{}).textContent||'');
+ const t0=Date.now();if(busy()){b.textContent='⏳ Waiting for save…';while(busy()&&Date.now()-t0<60000)await new Promise(r=>setTimeout(r,300))}
+ if(/Not saved/.test($('#sv').textContent)){toast('A change was not saved, so the page was not refreshed. Check it first.');b.textContent='↻ Refresh';b.disabled=false;RFB=false;return}
+ if(busy()){toast('Still saving. Try Refresh again in a moment.');b.textContent='↻ Refresh';b.disabled=false;RFB=false;return}
+ b.textContent='↻ Refreshing…';try{await syncSheet(true)}finally{b.textContent='↻ Refresh';b.disabled=false;RFB=false}}
+$('#rfb').onclick=refreshNow;$('#gsb').onclick=()=>{document.querySelector('.nav[data-v="imp"]').click()};drawSY();
 $('#ifile').onchange=e=>{const f=e.target.files[0];if(f)readFile(f)};
 {const dz=$('#idrop');dz.ondragover=e=>{e.preventDefault();dz.style.borderColor='var(--pr)'};dz.ondragleave=()=>{dz.style.borderColor=''};dz.ondrop=e=>{e.preventDefault();dz.style.borderColor='';const f=e.dataTransfer.files[0];if(f)readFile(f)}}
 

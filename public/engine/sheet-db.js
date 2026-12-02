@@ -14,7 +14,7 @@
   const realId = new Map();       // id given in the browser -> id from the Websites / Cards tab row
   const pendingNew = new Map();   // new website / card ids waiting for their row
   const PAIR = { websites: 1, webcreds: 1, cards: 1, cardsecrets: 1 };
-  let queue = [], flushT = null, pollT = null, loading = null, firstLoad = true;
+  let queue = [], flushT = null, pollT = null, loading = null, firstLoad = true, inflight = 0;
 
   const low = (s) => String(s ?? '').trim().toLowerCase();
   const lk = (s) => low(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -215,7 +215,8 @@
     if (!items.length) return;
     try {
       try { localStorage.setItem('dash_lastWrite', String(Date.now())); } catch (e) {}
-      const r = await fetch('/api/batch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: items.map((x) => x.op) }) });
+      inflight++;
+      let r; try { r = await fetch('/api/batch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ops: items.map((x) => x.op) }) }); } finally { inflight--; }
       if (r.status === 401) { location.href = '/login'; return; }
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || 'Could not write to the sheet');
@@ -353,5 +354,7 @@
     },
     // used by "Sync now" to re-read everything
     __refresh: () => { fresh = true; return load(); },
+    // true while a change is waiting to be saved or is being saved
+    __busy: () => queue.length > 0 || inflight > 0 || pendingNew.size > 0,
   };
 })();
