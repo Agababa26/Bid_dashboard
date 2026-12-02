@@ -402,3 +402,33 @@ td.has-note input.ed{background:var(--was);border-color:color-mix(in srgb,var(--
 .ovsub em b{font-weight:700}.ovsub em:hover,.ovsub em.on{border-color:currentColor}
 .eS{background:var(--nos);color:var(--no)}.eQ{background:var(--was);color:var(--wa)}
 .ovn a.on{background:var(--prs);color:var(--tx)}
+/* owner overview: compact */
+#ownov{margin:0 0 10px}
+.ovtop{margin:0 2px 6px;gap:10px}.ovtop h3{font-size:14px}.ovlg{font-size:11.5px;gap:10px}.ovhint{font-size:11.5px}
+.ovbtns{flex-wrap:nowrap;overflow-x:auto;gap:5px;margin:0 2px 8px;padding-bottom:2px;scrollbar-width:thin}
+.ovb{font-size:12px;padding:3px 10px;gap:5px;white-space:nowrap;flex:none}.ovb small{font-size:11px;padding:0 6px}
+.ovtiles{gap:8px;margin-bottom:8px}
+.ovt{padding:7px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:12px}
+.ovt .h{gap:6px;flex:none}.ovt .h b{font-size:20px}.ovt .h span{font-size:13px}
+.ovt .s{margin-top:0;gap:4px}.ovt .s em{padding:1px 7px;font-size:11.5px;border-radius:6px}
+.ovtd{font-size:11px;flex-basis:100%}
+.ovg{gap:8px}
+.ovc{padding:8px 12px;border-radius:12px}
+.ovh{margin-bottom:2px}.ovh span{font-size:12px}.ovh>b{font-size:20px}
+.ovr{grid-template-columns:120px 70px minmax(0,1fr) 30px;gap:8px;padding:4px 4px;font-size:12.5px;border-radius:6px}
+.ovr .v{font-size:13px}
+.ovbar{height:7px}
+.ovn{font-size:11.5px;line-height:1.35}
+.ovsub{margin:-1px 0 4px 202px;gap:3px;font-size:10.5px}.ovsub em{padding:0 5px;border-radius:5px}
+.ovgeo{margin:0 0 4px 202px;gap:3px}.ovgeo em{padding:0 6px;font-size:11px}
+.ovf{display:none}
+.ovtiles{align-items:stretch}
+.ovt{min-height:0}
+.ovr{grid-template-columns:118px 64px minmax(0,1fr) 28px}
+.ovsub,.ovgeo{margin-left:194px}
+/* include / exclude states */
+.ovr.ex,.ovsub em.ex,.ovgeo em.ex,.ovt .s em.ex,.ovn a.ex{text-decoration:line-through;opacity:.75;box-shadow:inset 0 0 0 1px var(--no);background:var(--nos)}
+.ovr.ex{box-shadow:inset 3px 0 0 var(--no)}
+.ovt.ex{box-shadow:0 0 0 2px var(--no);opacity:.85}
+.ovsub em.on,.ovgeo em.on,.ovt .s em.on{box-shadow:inset 0 0 0 1.5px var(--pr)}
+.chp.chx{background:var(--nos)!important;color:var(--no)!important;border-color:var(--no)!important}
