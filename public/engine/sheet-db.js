@@ -179,8 +179,13 @@
         if (op.op === 'update' && L('web') === 'edit' && f.length && f.every(WEB_FIELD)) return '';
         if (!['rec', 'xfer', 'dir'].some((k) => L(k) === 'edit')) return 'You can only view accounts';
         const fl = p.fields || [];
-        if (op.op === 'append' || op.op === 'delete') return fl.length ? 'Only people who may edit all fields can add or delete accounts' : '';
-        const bad = fl.length ? f.filter((k) => !fl.includes(k)) : [];
+        const dn = p.deny || [];
+        if (op.op === 'append' || op.op === 'delete') {
+          if (fl.length) return 'Only people who may edit all fields can add or delete accounts';
+          const set = f.filter((k) => dn.includes(k) && String(op.data[k] ?? '').trim() !== '');
+          return op.op === 'append' && set.length ? 'You may not set ' + set.join(', ') : '';
+        }
+        const bad = f.filter((k) => dn.includes(k) || (fl.length && !fl.includes(k)));
         return bad.length ? 'You may not change ' + bad.join(', ') : '';
       }
       default: return 'Not allowed';
