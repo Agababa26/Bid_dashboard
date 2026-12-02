@@ -352,3 +352,37 @@ td.has-note input.ed{background:var(--was);border-color:color-mix(in srgb,var(--
 .dcf b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;letter-spacing:.02em}
 .dca{display:flex;gap:4px}
 @media (max-width:640px){.dcard{grid-template-columns:1fr 1fr}}
+
+/* ---------- Owner overview (Account Records) ---------- */
+#ownov{margin:0 0 14px}
+.ovtop{display:flex;align-items:center;gap:14px;margin:2px 2px 10px;flex-wrap:wrap}
+.ovtop h3{margin:0;font-size:15px}
+.ovlg{display:flex;gap:14px;font-size:12px;color:var(--mu)}.ovlg span{display:inline-flex;align-items:center;gap:5px}.ovlg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.ovhint{margin-left:auto;color:var(--mu);font-size:12px}
+.ovbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 2px 12px}
+.ovbtns .lab{color:var(--mu);font-size:12px;margin-right:2px}
+.ovb{font:inherit;font-size:13px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;padding:6px 13px;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.ovb small{background:var(--hov);border-radius:999px;padding:1px 7px;font-size:11.5px;color:var(--mu)}
+.ovb:hover{border-color:var(--pr)}
+.ovb.on{background:var(--pr);border-color:var(--pr);color:#fff;font-weight:600}.ovb.on small{background:rgba(255,255,255,.22);color:#fff}
+.ovg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:1100px){.ovg{grid-template-columns:1fr}}
+.ovc{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 18px}
+.ovh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.ovh span{color:var(--mu);font-size:13px}.ovh span b{color:var(--tx)}.ovh>b{font-size:28px;font-weight:800}
+.ovr{display:grid;grid-template-columns:140px 100px minmax(0,1fr) 32px;gap:10px;align-items:center;padding:7px 6px;border-top:1px solid var(--bd);cursor:pointer;border-radius:8px}
+.ovr:hover{background:var(--hov)}.ovr.on{background:var(--prs);box-shadow:inset 3px 0 0 var(--pr)}
+.ovr .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovr .v{text-align:right;font-weight:800}
+.ovbar{display:flex;height:9px;border-radius:5px;overflow:hidden;background:var(--hov)}.ovbar i{display:block;height:100%}
+.ovn{font-size:12px;color:var(--mu);line-height:1.5}
+.ovn a{cursor:pointer;border-radius:5px;padding:0 2px;text-decoration:none;color:inherit}.ovn a:hover{background:var(--hov);text-decoration:underline}.ovn a.on{background:var(--prs);color:var(--tx)}
+.ovn b{font-weight:700}
+.ga{background:#22c55e}.gs{background:#ef4444}.gc{background:#8b7cf6}.gq{background:#f59e0b}
+.ta b{color:#16a34a}.ts b{color:#ef4444}.tc b{color:#8b7cf6}.tq b{color:#d97706}
+.ovgeo{display:flex;gap:5px;flex-wrap:wrap;margin:-2px 0 6px 156px}
+.ovgeo em{font-style:normal;background:var(--hov);border-radius:6px;padding:2px 8px;font-size:12px;cursor:pointer;border:1px solid transparent}
+.ovgeo em:hover{border-color:var(--pr)}.ovgeo em.on{background:var(--prs);border-color:var(--pr)}
+.ovgeo em b{font-weight:700}
+.ovf{color:var(--mu);font-size:11.5px;margin-top:10px}
+.ovempty{color:var(--mu);padding:10px 0}
