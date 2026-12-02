@@ -424,9 +424,10 @@ function openDetails(x){const id=String(x['Account ID']||'').trim();if(!id)retur
    if(big)i.rows=2;l.append(t,i);area.append(l)})})};
  draw();
  // cards of this account (read from the Cards page; edit them there)
- if(PERM().admin||PL('card')!=='hidden'){const cs=Object.keys(CD).filter(k=>String(CD[k].code||'').trim().toLowerCase()===id.toLowerCase());
+ const drawCards=()=>{if(!(PERM().admin||PL('card')!=='hidden'))return;const old=m.querySelector('.dcards');if(old)old.remove();const cs=Object.keys(CD).filter(k=>String(CD[k].code||'').trim().toLowerCase()===id.toLowerCase());
   const box=document.createElement('div');box.className='dcards';
-  box.innerHTML='<div class="dsec">💳 Cards <small>'+cs.length+'</small><button class="btn" data-go="1" style="margin-left:auto;padding:3px 10px;font-size:12px">Open in Cards →</button></div>';
+  const open=cs.find(k=>CD[k].status==='Requested'),canReq=PERM().admin||PL('card')==='edit';
+  box.innerHTML='<div class="dsec">💳 Cards <small>'+cs.length+'</small><span style="margin-left:auto;display:flex;gap:6px">'+(canReq?(open?'<span class="pl wa" title="Requested '+esc(CD[open].reqDate||'')+(CD[open].by?' by '+esc(CD[open].by):'')+'">Card requested · waiting</span>':'<button class="btn p" data-req="1" style="padding:3px 10px;font-size:12px" title="Request a card for '+esc(id)+'. Requested by: you">＋ Request card</button>'):'')+'<button class="btn" data-go="1" style="padding:3px 10px;font-size:12px">Open in Cards →</button></span></div>';
   if(!cs.length)box.insertAdjacentHTML('beforeend','<div class="dcempty">No card for '+esc(id)+' yet. Request one on the Cards page.</div>');
   cs.forEach(k=>{const c=CD[k],sec=CS[k]||{},num=String(sec.number||'').replace(/\s/g,''),cvv=String(sec.cvv||''),l4=num?num.slice(-4):String(c.last4||'');
    const grp=v=>v.replace(/(\d{4})(?=\d)/g,'$1 ');const st=c.frozen?'<span class="pl no">Frozen</span>':'<span class="pl '+(c.status==='Issued'?'ok':'mu')+'">'+esc(c.status||'Requested')+'</span>';
@@ -440,7 +441,11 @@ function openDetails(x){const id=String(x['Account ID']||'').trim();if(!id)retur
    r.querySelector('[data-a="cpn"]')&&(r.querySelector('[data-a="cpn"]').onclick=async()=>{try{await navigator.clipboard.writeText(num);toast('Card number copied')}catch(e){toast('Copy not allowed here')}});
    box.append(r)});
   box.querySelector('[data-go]').onclick=()=>{closeDetails();const n=document.querySelector('.nav[data-v="card"]');if(n)n.click();const q=$('#cq');if(q){q.value=id;renderC()}};
-  area.after(box)}
+  const rq=box.querySelector('[data-req]');if(rq)rq.onclick=()=>{const by=MEU().name||(ME||'');
+   if(Object.values(CD).some(c=>String(c.code||'').trim().toLowerCase()===id.toLowerCase()&&c.status==='Requested'))return toast('A card for '+id+' is already requested');
+   const cid='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);saveCard(cid,{code:id,by,note:'',status:'Requested',reqDate:today(),name:id,bank:'',exp:''});renderC();renderMe&&renderMe();toast('Card requested for '+id+(by?' · requested by '+by:''));drawCards()};
+  area.after(box)};
+ drawCards();
 
  const ua=Object.keys(d).find(k=>/^updated at$/i.test(k)),ub=Object.keys(d).find(k=>/^updated by$/i.test(k));
  m.querySelector('.upd').textContent=ro?'👁 View only':(d[ua]?'Last saved '+d[ua]+(d[ub]?' by '+d[ub]:''):'Not saved yet');
