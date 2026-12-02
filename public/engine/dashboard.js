@@ -882,16 +882,19 @@ function ensureAccount(id){if(idExists(id))return false;
  if(db){flash('Saving…',0);db.collection('accounts').doc(k).set(r).then(()=>flash('● Saved',1)).catch(()=>{flash('Not saved',0);toast('Could not add the account')})}else rows.push({...r,_k:k});return true}
 function checkNew(){const v=$('#cnew').value.trim(),m=$('#cmsg'),i=$('#cnew'),by=$('#cby').value.trim();let ok=false;
  if(!v){m.textContent='';i.style.borderColor=''}
- else if(idExists(v)){m.style.color='var(--no)';m.textContent='✕ '+v+' already exists in Account Records. Enter a new Account ID.';i.style.borderColor='var(--no)'}
  else if(/\s/.test(v)){m.style.color='var(--no)';m.textContent='✕ Account ID cannot contain spaces.';i.style.borderColor='var(--no)'}
- else{ok=true;m.style.color='var(--ok)';m.textContent='✓ New Account ID. It will be added to Account Records'+(by?'':'. Fill in Requested by');i.style.borderColor='var(--ok)'}
+ else{const lo=v.toLowerCase(),mine=Object.values(CD).filter(c=>String(c.code||'').trim().toLowerCase()===lo),open=mine.find(c=>c.status==='Requested'),has=mine.filter(c=>c.status!=='Requested');
+  if(open){m.style.color='var(--no)';m.textContent='✕ A card for '+v+' is already requested'+(open.reqDate?' ('+open.reqDate+')':'')+(open.by?' by '+open.by:'')+'. No need to request it again.';i.style.borderColor='var(--no)'}
+  else if(idExists(v)){ok=true;m.style.color='var(--ok)';m.textContent='✓ '+v+' is in Account Records. The card will be requested for it (no new account is added)'+(has.length?'. Note: it already has '+has.length+' card'+(has.length>1?'s':''):'')+(by?'':'. Fill in Requested by');i.style.borderColor='var(--ok)'}
+  else{ok=true;m.style.color='var(--ok)';m.textContent='✓ New Account ID. It will be added to Account Records'+(by?'':'. Fill in Requested by');i.style.borderColor='var(--ok)'}}
  $('#creq').disabled=!(ok&&by);return ok&&by}
 $('#cnew').oninput=checkNew;$('#cby').oninput=checkNew;
 ['cnew','cby'].forEach(x=>$('#'+x).onkeydown=e=>{if(e.key==='Enter')$('#creq').click()});
 $('#creq').onclick=()=>{if(!checkNew())return;const code=$('#cnew').value.trim(),by=$('#cby').value.trim()||MEU().name;
- ensureAccount(code);const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
- saveCard(id,{code,by,note:'',status:'Requested',reqDate:today(),name:code,bank:'',exp:''});
- $('#cnew').value='';$('#cby').value='';checkNew();CF.f='all';render();toast(code+' added to Account Records and card requested')};
+ const ex=rows.find(x=>String(x['Account ID']).trim().toLowerCase()===code.toLowerCase()),acode=ex?String(ex['Account ID']).trim():code;
+ const added=ensureAccount(acode);const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ saveCard(id,{code:acode,by,note:'',status:'Requested',reqDate:today(),name:acode,bank:'',exp:''});
+ $('#cnew').value='';$('#cby').value='';checkNew();CF.f='all';render();toast(added?acode+' added to Account Records and card requested':'Card requested for '+acode)};
 $('#cq').oninput=()=>renderC();
 function renderC(){
  const ord={tofreeze:0,unfreeze:1,frozen:2};
