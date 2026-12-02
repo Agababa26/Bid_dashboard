@@ -100,6 +100,14 @@ function ovPass(x,skip){const by={};S.ov.forEach(f=>{if(f.c!==skip)(by[f.c]=by[f
  return Object.values(by).every(fs=>{const inc=fs.filter(f=>f.m==='inc');if(inc.length&&!inc.some(f=>f.fn(x)))return false;return!fs.some(f=>f.m==='exc'&&f.fn(x))})}
 function ovToggle(c,l,fn){const i=S.ov.findIndex(f=>f.c===c&&f.l===l);if(i<0)S.ov.push({c,l,fn,m:'inc'});else if(S.ov[i].m==='inc')S.ov[i]={c,l,fn,m:'exc'};else S.ov.splice(i,1);render()}
 function renderOV(){const box=$('#ownov');if(!box)return;const inM=rows.filter(inMonth);
+ let OPEN=false;try{OPEN=localStorage.getItem('ov_open')==='1'}catch(e){}
+ if(!OPEN){// hidden (default): one slim line with the totals and a Show button
+  const own=inM.filter(ownMatch).filter(x=>ovPass(x)),t={a:0,s:0,q:0};own.forEach(x=>t[ovGrp(x)]++);const n=own.length||1,sel=S.ov.length;
+  box.innerHTML='<div class="ovcol"><b>▸ Owner overview</b><span class="mu">'+esc(S.fo)+' · '+own.length+' accounts</span><div class="ovbar ovmini">'+OVG.filter(([k])=>t[k]).map(([k])=>'<i class="g'+k+'" style="width:'+(100*t[k]/n).toFixed(1)+'%"></i>').join('')+'</div>'
+   +'<span class="ovp pa">'+t.a+' active</span><span class="ovp ps">'+t.s+' suspended</span><span class="ovp pq">'+t.q+' not created</span>'
+   +(sel?'<span class="ovp sel" title="Overview selections still filter the table">'+sel+' selection'+(sel>1?'s':'')+' active <a data-clr="1" title="Remove them">✕</a></span>':'')
+   +'<button class="btn ovshow">Show ▾</button></div>';
+  box.querySelector('.ovcol').onclick=e=>{if(e.target.closest('[data-clr]')){S.ov=[];render();return}try{localStorage.setItem('ov_open','1')}catch(x){}renderOV()};return}
  const cnt=new Map();inM.forEach(x=>{const o=String(x.Owner||'').trim();if(o)cnt.set(o,(cnt.get(o)||0)+1)});const none=inM.filter(x=>!String(x.Owner||'').trim()).length;
  const owners=[...cnt.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
  const own=inM.filter(ownMatch),who=S.fo==='All owners'?'All owners':S.fo;let CUR='tile',base=own.filter(x=>ovPass(x,'tile'));const setC=c=>{CUR=c;base=own.filter(x=>ovPass(x,c))};
@@ -142,13 +150,15 @@ function renderOV(){const box=$('#ownov');if(!box)return;const inM=rows.filter(i
   mon='<aside class="ovmon"><div class="ovmh"><b>📅 Monthly view</b><span class="ovseg"><span data-ma="0" class="'+(MALL?'':'on')+'" title="Follows the owner and your selections">Filtered</span><span data-ma="1" class="'+(MALL?'on':'')+'" title="Every account, no filters">All</span></span><button class="ovmx" title="Close">✕</button></div>'
    +'<div class="ovmsub">'+mb.length+' accounts'+(MALL?' · all accounts':(S.fo!=='All owners'?' · '+esc(S.fo):'')+(S.ov.filter(f=>f.c!=='m').length?' · '+S.ov.filter(f=>f.c!=='m').length+' selection'+(S.ov.filter(f=>f.c!=='m').length>1?'s':''):''))+'</div>'
    +ms.map(k=>row(k,mb.filter(x=>mk(x)===k),x=>mk(x)===k)).join('')+'</aside>'}
- box.innerHTML='<div class="ovtop"><h3>Owner overview</h3><span class="ovlg"><span><i class="ga"></i>Active</span><span><i class="gs"></i>Suspended</span><span><i class="gq"></i>Not created (Requested, Not Created, empty)</span></span><span class="ovhint">Follows the Month filter · click = include ✓ · click again = exclude ✕ · third click = off · selections combine and filter every card and the table</span></div>'
+ box.innerHTML='<div class="ovtop"><h3><button class="ovhide" title="Hide the overview">▾</button> Owner overview</h3><span class="ovlg"><span><i class="ga"></i>Active</span><span><i class="gs"></i>Suspended</span><span><i class="gq"></i>Not created (Requested, Not Created, empty)</span></span><span class="ovhint">Follows the Month filter · click = include ✓ · click again = exclude ✕ · third click = off · selections combine and filter every card and the table</span></div>'
   +'<div class="ovbtns"><span class="lab">Owner</span>'+btn('All owners','All owners',inM.length)+owners.map(([o,n])=>btn(o,o,n)).join('')+(none?btn('No owner','No owner',none):'')+'</div>'
   +tiles+'<div class="ovg">'+card('By vertical',vert,'',nV)+card('By transferred',tr,'',nT)+card('By license status · GEO',lic,'',nL)+'</div>';
  box.innerHTML='<div class="ovwrap'+(MO?' mo':'')+'"><div class="ovmain">'+box.innerHTML+'</div>'+(MO?mon:'<button class="ovtab" title="Open the monthly view">📅 Monthly</button>')+'</div>';
  box.querySelectorAll('.ovb').forEach(b=>b.onclick=()=>{S.fo=b.dataset.o;const w=tc.querySelector('#fo');if(w)w.dataset.k='';render()});
  box.querySelectorAll('[data-i]').forEach(el=>el.onclick=e=>{e.stopPropagation();const f=F[+el.dataset.i];ovToggle(f.c,f.l,f.fn)});
  const sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+ const hb=box.querySelector('.ovhide');if(hb)hb.onclick=()=>{sv('ov_open','0');renderOV()};
+ const hb2=document.createElement('button');hb2.className='btn ovhide2';hb2.textContent='Hide ▴';hb2.onclick=()=>{sv('ov_open','0');renderOV()};const tp=box.querySelector('.ovtop');if(tp)tp.append(hb2);
  const tb=box.querySelector('.ovtab');if(tb)tb.onclick=()=>{sv('ov_month','1');renderOV()};
  const mx=box.querySelector('.ovmx');if(mx)mx.onclick=()=>{sv('ov_month','0');renderOV()};
  box.querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>{sv('ov_month_all',b.dataset.ma);renderOV()})}
