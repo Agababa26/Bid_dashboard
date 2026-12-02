@@ -432,3 +432,23 @@ td.has-note input.ed{background:var(--was);border-color:color-mix(in srgb,var(--
 .ovt.ex{box-shadow:0 0 0 2px var(--no);opacity:.85}
 .ovsub em.on,.ovgeo em.on,.ovt .s em.on{box-shadow:inset 0 0 0 1.5px var(--pr)}
 .chp.chx{background:var(--nos)!important;color:var(--no)!important;border-color:var(--no)!important}
+/* monthly view on the right of the owner overview */
+.ovwrap{position:relative}
+.ovwrap.mo{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:10px;align-items:start}
+.ovwrap.mo .ovg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ovwrap.mo .ovtiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ovwrap.mo .ovr{grid-template-columns:96px 52px minmax(0,1fr) 28px}
+.ovwrap.mo .ovsub,.ovwrap.mo .ovgeo{margin-left:164px}
+.ovtab{position:absolute;right:-10px;top:120px;writing-mode:vertical-rl;transform:rotate(180deg);border:0;background:var(--pr);color:#fff;font:inherit;font-weight:700;font-size:12px;padding:12px 6px;border-radius:0 10px 10px 0;cursor:pointer;box-shadow:-3px 0 12px color-mix(in srgb,var(--pr) 35%,transparent);z-index:2}
+.ovtab:hover{filter:brightness(1.08)}
+.ovmon{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;position:sticky;top:8px;max-height:calc(100vh - 30px);overflow:auto}
+.ovmh{display:flex;align-items:center;gap:8px}.ovmh b{font-size:13.5px}
+.ovseg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden;font-size:11.5px;margin-left:auto}
+.ovseg span{padding:2px 9px;cursor:pointer}.ovseg span.on{background:var(--pr);color:#fff;font-weight:600}
+.ovmx{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:7px;padding:1px 7px;cursor:pointer;font:inherit}
+.ovmsub{color:var(--mu);font-size:11.5px;margin:4px 0 4px}
+.ovmon .ovr{grid-template-columns:76px 60px minmax(0,1fr) 28px}
+.ovmon .ovsub{margin-left:0;padding-left:84px}
+@media (max-width:1300px){.ovwrap.mo{grid-template-columns:1fr}.ovmon{position:static;max-height:none}}
+.ovwrap:not(.mo){padding-right:26px}
+.ovtab{right:0;top:96px;border-radius:10px 0 0 10px;transform:rotate(180deg)}
