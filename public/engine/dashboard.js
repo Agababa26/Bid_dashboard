@@ -88,34 +88,53 @@ function drawFO(){const w=tc.querySelector('#fo');if(!w)return;const own=[...new
 tc.querySelector('#clr').onclick=()=>{S.cf=null;S.df={};S.dx=null;S.tr='all';S.q='';S.fv='All verticals';S.fs='All statuses';S.fo='All owners';S.qf='all';S.pf=null;tc.querySelector('#q').value='';tc.querySelector('#fv').firstChild.firstChild.textContent=S.fv;tc.querySelector('#fs').firstChild.firstChild.textContent=S.fs;tc.querySelector('#fo').dataset.k='';render()};
 const ownMatch=x=>{if(S.fo==='All owners')return true;const ow=String(x.Owner||'').trim(),me=String(MEU().name||'').toLowerCase();return S.fo==='No owner'?!ow:S.fo==='My accounts'?!!me&&ow.toLowerCase()===me:ow===S.fo};
 // ---------- Owner overview (Account Records): owner buttons + 3 cards; clicks filter the table ----------
-const OVG=[['a','Active','act'],['s','Suspended','susp'],['c','Creating','creating'],['q','Not created','not created']];
-const ovGrp=x=>{const st=String(x['Account Status']||'').trim().toLowerCase(),ds=String(x['Detailed Status']||'').trim().toLowerCase();if(st==='suspended')return's';if(!st||st==='requested')return'q';if(ds==='setup in progress'||ds==='verification pending')return'c';return'a'};
+const OVG=[['a','Active','act'],['s','Suspended','susp'],['q','Not created','not created']];
+// three groups from Account Status: Suspended · Not created (Requested, Not Created, empty) · Active (everything else)
+const ovSt=x=>String(x['Account Status']||'').trim(),ovDs=x=>String(x['Detailed Status']||'').trim();
+const ovGrp=x=>{const st=ovSt(x).toLowerCase();if(st==='suspended')return's';if(!st||st==='requested'||st==='not created')return'q';return'a'};
+const ovQk=x=>{const st=ovSt(x).toLowerCase();return st==='requested'?'Requested':st==='not created'?'Not Created':'Empty'};
+const ovFin=x=>ovDs(x).toLowerCase()==='final suspension';
 const ovGeo=x=>String(x['License Status GEO']||'').split(/[,;/|]+/).map(g=>g.trim()).filter(Boolean);
 function renderOV(){const box=$('#ownov');if(!box)return;const inM=rows.filter(inMonth);
  const cnt=new Map();inM.forEach(x=>{const o=String(x.Owner||'').trim();if(o)cnt.set(o,(cnt.get(o)||0)+1)});const none=inM.filter(x=>!String(x.Owner||'').trim()).length;
  const owners=[...cnt.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
- const base=inM.filter(ownMatch),who=S.fo==='All owners'?'All owners':S.fo;
+ const base=inM.filter(ownMatch),who=S.fo==='All owners'?'All owners':S.fo,pre=who==='All owners'?'':who+' · ';
+ const F=[];const reg=(l,fn)=>F.push({l:pre+l,fn})-1;const on=i=>S.dx&&S.dx.l===F[i].l?' on':'';
  const btn=(v,l,n)=>'<button class="ovb'+(S.fo===v?' on':'')+'" data-o="'+esc(v)+'">'+esc(l)+' <small>'+n+'</small></button>';
- const seg=g=>{const t={a:0,s:0,c:0,q:0};g.forEach(x=>t[ovGrp(x)]++);return t};
- const bar=t=>{const n=t.a+t.s+t.c+t.q||1;return'<div class="ovbar">'+OVG.filter(([k])=>t[k]).map(([k])=>'<i class="g'+k+'" style="width:'+(100*t[k]/n).toFixed(1)+'%"></i>').join('')+'</div>'};
- const nums=(t,key)=>'<span class="ovn">'+OVG.filter(([k])=>t[k]).map(([k,,l])=>'<a data-f="'+key+'" data-g="'+k+'" class="t'+k+'"><b>'+t[k]+'</b> '+l+'</a>').join(' · ')+'</span>';
- const F=[];const row=(lbl,list,fn,extra)=>{const i=F.push({l:lbl,fn})-1,t=seg(list);return'<div class="ovr" data-i="'+i+'" title="Show these accounts in the table"><span class="k">'+esc(lbl)+'</span>'+bar(t)+nums(t,i)+'<span class="v">'+list.length+'</span></div>'+(extra||'')};
+ const seg=g=>{const t={a:0,s:0,q:0};g.forEach(x=>t[ovGrp(x)]++);return t};
+ const bar=t=>{const n=t.a+t.s+t.q||1;return'<div class="ovbar">'+OVG.filter(([k])=>t[k]).map(([k])=>'<i class="g'+k+'" style="width:'+(100*t[k]/n).toFixed(1)+'%"></i>').join('')+'</div>'};
+ const cnt2=(list,f)=>{const m=new Map();list.forEach(x=>{const k=f(x);m.set(k,(m.get(k)||0)+1)});return[...m.entries()].sort((a,b)=>b[1]-a[1])};
+ // big tiles
+ const tile=(g,cls,lbl,chips,extra)=>{const list=base.filter(x=>ovGrp(x)===g),i=reg(lbl,x=>ovGrp(x)===g);
+  return'<div class="ovt '+cls+on(i)+'" data-i="'+i+'"><div class="h"><b>'+list.length+'</b><span>'+lbl+'</span></div><div class="s">'+chips(list).map(([k,n,fn])=>{const j=reg(lbl+' · '+k,x=>ovGrp(x)===g&&fn(x));return'<em class="'+on(j).trim()+'" data-i="'+j+'"><b>'+n+'</b> '+esc(k)+'</em>'}).join('')+(extra?extra(list):'')+'</div></div>'};
+ const dsChips=list=>{const all=cnt2(list,x=>ovDs(x)||'No detailed status'),top=all.slice(0,4),rest=all.slice(4);const out=top.map(([k,n])=>[k,n,x=>(ovDs(x)||'No detailed status')===k]);
+  if(rest.length){const ks=new Set(rest.map(r=>r[0]));out.push(['other',rest.reduce((a,r)=>a+r[1],0),x=>ks.has(ovDs(x)||'No detailed status')])}return out};
+ const qChips=list=>['Requested','Not Created','Empty'].map(k=>[k,list.filter(x=>ovQk(x)===k).length,x=>ovQk(x)===k]).filter(r=>r[1]).map(([k,n,f])=>[k==='Empty'?'Empty status':k,n,f]);
+ const qExtra=list=>{const d=cnt2(list.filter(x=>ovDs(x)),ovDs).slice(0,4);return d.length?'<span class="ovtd">Detailed: '+d.map(([k,n])=>n+' '+esc(k)).join(' · ')+'</span>':''};
+ const tiles='<div class="ovtiles">'+tile('a','tA','Active',dsChips)+tile('s','tS','Suspended',dsChips)+tile('q','tQ','Not created',qChips,qExtra)+'</div>';
+ // rows with sub-chips
+ const row=(lbl,list,fn,extra)=>{const i=reg(lbl,fn),t=seg(list);
+  const nums='<span class="ovn">'+OVG.filter(([k])=>t[k]).map(([k,gl,l])=>{const j=reg(lbl+' · '+gl,x=>fn(x)&&ovGrp(x)===k);return'<a data-i="'+j+'" class="t'+k+on(j)+'"><b>'+t[k]+'</b> '+l+'</a>'}).join(' · ')+'</span>';
+  const sub=[];const sus=list.filter(x=>ovGrp(x)==='s'),fin=sus.filter(ovFin).length;
+  if(fin){const j=reg(lbl+' · Final suspension',x=>fn(x)&&ovGrp(x)==='s'&&ovFin(x));sub.push('<em class="eS'+on(j)+'" data-i="'+j+'">Final suspension <b>'+fin+'</b></em>')}
+  if(sus.length-fin){const j=reg(lbl+' · Other suspended',x=>fn(x)&&ovGrp(x)==='s'&&!ovFin(x));sub.push('<em class="eS'+on(j)+'" data-i="'+j+'">Other suspended <b>'+(sus.length-fin)+'</b></em>')}
+  const q=list.filter(x=>ovGrp(x)==='q');['Requested','Not Created','Empty'].forEach(k=>{const n=q.filter(x=>ovQk(x)===k).length;if(n){const j=reg(lbl+' · '+k,x=>fn(x)&&ovGrp(x)==='q'&&ovQk(x)===k);sub.push('<em class="eQ'+on(j)+'" data-i="'+j+'">'+k+' <b>'+n+'</b></em>')}});
+  return'<div class="ovr'+on(i)+'" data-i="'+i+'" title="Show these accounts in the table"><span class="k">'+esc(lbl)+'</span>'+bar(t)+nums+'<span class="v">'+list.length+'</span></div>'+(sub.length?'<div class="ovsub">'+sub.join('')+'</div>':'')+(extra||'')};
  const grp=(list,keyf)=>{const m=new Map();list.forEach(x=>{const k=keyf(x);if(!m.has(k))m.set(k,[]);m.get(k).push(x)});return[...m.entries()].sort((a,b)=>b[1].length-a[1].length)};
- const vert=grp(base,x=>String(x.Vertical||'').trim()||'No vertical').map(([k,l])=>row(k,l,x=>(String(x.Vertical||'').trim()||'No vertical')===k)).join('');
+ const vk=x=>String(x.Vertical||'').trim()||'No vertical';
+ const vert=grp(base,vk).map(([k,l])=>row(k,l,x=>vk(x)===k)).join('');
  const TRN={tr:'Transferred',will:'Will be transferred',bid:'Bid. Media Buying',none:'Not assigned',other:'Other'};
  const tr=['tr','will','bid','none','other'].map(k=>[k,base.filter(x=>trKind(x)===k)]).filter(([,l])=>l.length).map(([k,l])=>row(TRN[k],l,x=>trKind(x)===k)).join('');
- const lic=grp(base,x=>String(x['License Status']||'').trim()||'No license status').map(([k,l])=>{const gm=new Map();l.forEach(x=>ovGeo(x).forEach(g=>gm.set(g,(gm.get(g)||0)+1)));
-  const chips=gm.size?'<div class="ovgeo">'+[...gm.entries()].sort((a,b)=>b[1]-a[1]).map(([g,n])=>{const i=F.push({l:k+' · '+g,fn:x=>(String(x['License Status']||'').trim()||'No license status')===k&&ovGeo(x).includes(g)})-1;return'<em data-i="'+i+'" title="Show these accounts">'+esc(g)+' <b>'+n+'</b></em>'}).join('')+'</div>':'';
-  return row(k,l,x=>(String(x['License Status']||'').trim()||'No license status')===k,chips)}).join('');
+ const lk=x=>String(x['License Status']||'').trim()||'No license status';
+ const lic=grp(base,lk).map(([k,l])=>{const gm=new Map();l.forEach(x=>ovGeo(x).forEach(g=>gm.set(g,(gm.get(g)||0)+1)));
+  const chips=gm.size?'<div class="ovgeo">'+[...gm.entries()].sort((a,b)=>b[1]-a[1]).map(([g,n])=>{const i=reg(k+' · '+g,x=>lk(x)===k&&ovGeo(x).includes(g));return'<em class="'+on(i).trim()+'" data-i="'+i+'" title="Show these accounts">'+esc(g)+' <b>'+n+'</b></em>'}).join('')+'</div>':'';
+  return row(k,l,x=>lk(x)===k,chips)}).join('');
  const card=(t,body,foot)=>'<div class="ovc"><div class="ovh"><span>'+t+' · <b>'+esc(who)+'</b></span><b>'+base.length+'</b></div>'+(body||'<div class="ovempty">No accounts</div>')+'<div class="ovf">'+foot+'</div></div>';
- box.innerHTML='<div class="ovtop"><h3>Owner overview</h3><span class="ovlg"><span><i class="ga"></i>Active</span><span><i class="gs"></i>Suspended</span><span><i class="gc"></i>Creating</span><span><i class="gq"></i>Not created</span></span><span class="ovhint">Follows the Month filter · click a line, a count or a GEO to filter the table below</span></div>'
+ box.innerHTML='<div class="ovtop"><h3>Owner overview</h3><span class="ovlg"><span><i class="ga"></i>Active</span><span><i class="gs"></i>Suspended</span><span><i class="gq"></i>Not created (Requested, Not Created, empty)</span></span><span class="ovhint">Follows the Month filter · click any tile, line, count or chip to filter the table below</span></div>'
   +'<div class="ovbtns"><span class="lab">Owner</span>'+btn('All owners','All owners',inM.length)+owners.map(([o,n])=>btn(o,o,n)).join('')+(none?btn('No owner','No owner',none):'')+'</div>'
-  +'<div class="ovg">'+card('By vertical',vert,'Click a row to filter the table')+card('By transferred',tr,'Click a row to filter the table')+card('By license status · GEO',lic,'GEO = License Status GEO · click a row or a GEO to filter')+'</div>';
- const pre=who==='All owners'?'':who+' · ';
+  +tiles+'<div class="ovg">'+card('By vertical',vert,'Click a row or a chip to filter the table')+card('By transferred',tr,'Click a row or a chip to filter the table')+card('By license status · GEO',lic,'GEO = License Status GEO · click a row, chip or GEO to filter')+'</div>';
  box.querySelectorAll('.ovb').forEach(b=>b.onclick=()=>{S.fo=b.dataset.o;const w=tc.querySelector('#fo');if(w)w.dataset.k='';S.dx=null;render()});
- box.querySelectorAll('.ovr').forEach(r=>{const f=F[+r.dataset.i];if(S.dx&&S.dx.l===pre+f.l)r.classList.add('on');r.onclick=e=>{if(e.target.closest('a[data-g]'))return;setDX(pre+f.l,f.fn)}});
- box.querySelectorAll('a[data-g]').forEach(a=>{const f=F[+a.dataset.f],g=a.dataset.g,gl=OVG.find(o=>o[0]===g)[1];if(S.dx&&S.dx.l===pre+f.l+' · '+gl)a.classList.add('on');a.onclick=e=>{e.stopPropagation();setDX(pre+f.l+' · '+gl,x=>f.fn(x)&&ovGrp(x)===g)}});
- box.querySelectorAll('.ovgeo em').forEach(m=>{const f=F[+m.dataset.i];if(S.dx&&S.dx.l===pre+f.l)m.classList.add('on');m.onclick=e=>{e.stopPropagation();setDX(pre+f.l,f.fn)}})}
+ box.querySelectorAll('[data-i]').forEach(el=>el.onclick=e=>{e.stopPropagation();const f=F[+el.dataset.i];setDX(f.l,f.fn)})}
 function vis(){let r=rows.filter(x=>inMonth(x)&&dfMatch(x));if(S.cf)r=r.filter(S.cf.t);if(S.fv!=='All verticals')r=r.filter(x=>x.Vertical===S.fv);if(S.fs!=='All statuses')r=r.filter(x=>x['Account Status']===S.fs);if(S.fo!=='All owners')r=r.filter(ownMatch);if(S.qf!=='all')r=r.filter(QF.find(o=>o[0]===S.qf)[2]);if(S.pf)r=r.filter(x=>pfMatch(x,S.pf));if(S.q)r=r.filter(x=>COLS.map(c=>x[c]).join(' ').toLowerCase().includes(S.q));if(S.sort)r=[...r].sort((a,b)=>String(a[S.sort]??'').localeCompare(String(b[S.sort]??''),undefined,{numeric:true})*S.dir);return r}
 // one editor for a field, used by the table and by the side panel
 function cellEl(x,c,inPanel){const td=document.createElement(inPanel?'div':'td');if(DDO(c))td.append(dd(DDO(c),x[c]||'Select…',v=>{x[c]=v;save(x,c,v,link(x,c,v));stats();if(c==='Transferred'||c==='Account Status'||inPanel)afterEdit(x);if(c==='Account Status'||c==='Account code'){renderC();renderAttn()}},'c'+(c==='Account Status'?' s-'+(x[c]||'').toLowerCase():'')));else if(c.startsWith('Website')){const i=document.createElement('input');i.className='in ed';i.style.width='170px';i.placeholder='—';i.value=x[c]||'';const act=x[c]?actOf(x,c):'Active';if(act==='Killed Domain'){i.style.textDecoration='line-through';i.style.color='var(--no)';i.title='Domain killed on '+(x[c+' Cancelled']||'')}else if(act==='Review'){i.style.color='var(--wa)';i.title='Marked for review: should this domain be cancelled?'}i.oninput=()=>{x[c]=i.value};i.onchange=()=>{const v=i.value.trim();save(x,c,v);webToList(x,v);if(inPanel)afterEdit(x)};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};
