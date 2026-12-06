@@ -163,7 +163,14 @@ function renderOV(){const box=$('#ownov');if(!box)return;const inM=rows.filter(i
  const mx=box.querySelector('.ovmx');if(mx)mx.onclick=()=>{sv('ov_month','0');renderOV()};
  box.querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>{sv('ov_month_all',b.dataset.ma);renderOV()})}
 // Search: "a, b, c" finds rows matching any of the values
-let QRc=['',/(?:)/];function QR(q){q=String(q||'').toLowerCase();if(QRc[0]===q)return QRc[1];const t=q.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);const r=t.length?new RegExp(t.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')):/(?:)/;QRc=[q,r];return r}
+// a pasted link like "https://www.site.com/" or "[x](y)" is searched as "site.com"
+const qNorm=x=>String(x).trim().replace(/^\[([^\]]+)\]\(.*\)$/,'$1').replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/+$/,'').trim();
+// pasting a list (one per line) into a search box turns it into "a, b, c"
+document.addEventListener('paste',e=>{const i=e.target;if(!(i instanceof HTMLInputElement)||!/^search/i.test(i.placeholder||''))return;const t=(e.clipboardData||window.clipboardData).getData('text');if(!/[\r\n]/.test(t))return;e.preventDefault();const v=t.split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean).join(', ');const a=i.selectionStart??i.value.length,b=i.selectionEnd??i.value.length;i.value=i.value.slice(0,a)+v+i.value.slice(b);i.dispatchEvent(new Event('input',{bubbles:true}))},true);
+// which of the searched values match nothing at all
+function qMiss(q,texts){const t=[...new Set(String(q||'').toLowerCase().split(/[,;\n\r\t]/).map(qNorm).filter(Boolean))];if(t.length<2)return[];const all=texts.join('\n').toLowerCase();return t.filter(x=>!all.includes(x))}
+function qMissShow(el,miss,base){el.textContent=base;el.onclick=null;el.style.cursor='';el.title='';if(!miss.length)return;const b=document.createElement('b');b.style.cssText='color:var(--no);margin-left:6px;cursor:pointer';b.textContent='· '+miss.length+' not found ⧉';b.title='Not found: '+miss.join(', ')+'\n\nClick to copy the list';b.onclick=e=>{e.stopPropagation();navigator.clipboard.writeText(miss.join('\n')).then(()=>toast(miss.length+' not-found values copied'),()=>toast('Not found: '+miss.join(', ')))};el.appendChild(b)}
+let QRc=['',/(?:)/];function QR(q){q=String(q||'').toLowerCase();if(QRc[0]===q)return QRc[1];const t=q.split(/[,;\n\r\t]/).map(qNorm).filter(Boolean);const r=t.length?new RegExp(t.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')):/(?:)/;QRc=[q,r];return r}
 function vis(){let r=rows.filter(x=>inMonth(x)&&dfMatch(x));if(S.cf)r=r.filter(S.cf.t);if(S.fv!=='All verticals')r=r.filter(x=>x.Vertical===S.fv);if(S.fs!=='All statuses')r=r.filter(x=>x['Account Status']===S.fs);if(S.fo!=='All owners')r=r.filter(ownMatch);if(S.ov.length)r=r.filter(x=>ovPass(x));if(S.qf!=='all')r=r.filter(QF.find(o=>o[0]===S.qf)[2]);if(S.pf)r=r.filter(x=>pfMatch(x,S.pf));if(S.q)r=r.filter(x=>COLS.map(c=>x[c]).join(' ').toLowerCase().match(QR(S.q)));if(S.sort)r=[...r].sort((a,b)=>String(a[S.sort]??'').localeCompare(String(b[S.sort]??''),undefined,{numeric:true})*S.dir);return r}
 // one editor for a field, used by the table and by the side panel
 const EMPTY='———';
@@ -221,7 +228,7 @@ function body(){const r=vis(),tb=tc.querySelector('#tb');tb.innerHTML='';
  tc.querySelectorAll('th').forEach(th=>{const on=th.dataset.c===S.sort;th.classList.toggle('on',on);th.querySelector('.ar').textContent=on?(S.dir>0?'↑':'↓'):'⇅'});
  r.forEach(x=>{const tr=document.createElement('tr');tr.dataset.k=x._k;if(RP.k===x._k)tr.classList.add('sel');VC().forEach((c,ci)=>{let td;if(c==='Account ID'){td=document.createElement('td');const a=document.createElement('button');a.className='aid';a.textContent=x[c]||'(no ID)';a.title='Open all fields of this account';a.onclick=e=>{e.stopPropagation();openRP(x)};td.append(a,detBtn(x))}else td=cellEl(x,c,false);if(c==='Month')td.classList.add('stk1');if(c==='Account ID')td.classList.add('stk2');tr.append(td)});tb.append(tr)});
  if(!r.length)tb.innerHTML='<tr><td colspan="13" style="text-align:center;color:var(--mu);padding:30px">No accounts match your filters.</td></tr>';
- tc.querySelector('#cnt').textContent='Showing '+r.length+' of '+rows.length+' accounts'}
+ qMissShow(tc.querySelector('#cnt'),S.q?qMiss(S.q,rows.map(x=>COLS.map(c=>x[c]).join(' '))):[],'Showing '+r.length+' of '+rows.length+' accounts')}
 
 // final shutdown checklist
 const clItems=x=>String(x['Final Shutdown Checklist']||'').replace(/^[^:]{0,40}:\s*/,'').split(/;\s*/).map(t=>t.trim().replace(/\.$/,'')).filter(Boolean);
@@ -745,7 +752,7 @@ function renderW(){
  if((WF.k==='kill'&&!kl.length)||(WF.k==='rev'&&!rl.length))WF.k=false;
  const list=all.filter(o=>(!WF.k||(WF.k==='kill'?o.kill:o.rev))&&G.every(g=>WF[g[0]]==='all'||g[3](o)===WF[g[0]])&&(!q||[WS[o.id].link,WS[o.id].vendor,WS[o.id].by,WS[o.id].geo,WS[o.id].acc,WS[o.id].note,WS[o.id].comment,o.a&&o.a['Account ID'],o.a&&o.a['Account Alias']].join(' ').toLowerCase().match(QR(q))));
  list.sort((x,y)=>(y.kill-x.kill)||(y.rev-x.rev));
- $('#wcnt').textContent=list.length+' of '+all.length+' websites';
+ qMissShow($('#wcnt'),q?qMiss(q,all.map(o=>[WS[o.id].link,WS[o.id].vendor,WS[o.id].by,WS[o.id].geo,WS[o.id].acc,WS[o.id].note,WS[o.id].comment,o.a&&o.a['Account ID'],o.a&&o.a['Account Alias']].join(' '))):[],list.length+' of '+all.length+' websites');
  const B=$('#wBody');B.innerHTML='';
  list.forEach(o=>{const w=WS[o.id],tr=document.createElement('tr');if(o.kill)tr.className='wkill';else if(o.rev)tr.className='wrev';if(w._v)tr.title='Listed in Account Records only (not in the Websites tab)';const _x=0,cell=el=>{const td=document.createElement('td');if(typeof el==='string')td.innerHTML=el;else td.append(el);tr.append(td);return td};
   const inp=(f,p,wd)=>{const i=document.createElement('input');i.className='in ed';i.style.width=wd+'px';i.placeholder=p;i.value=w[f]||'';i.onchange=()=>{const nv=i.value.trim(),old=w[f];saveW(o.id,{[f]:nv});if(f==='link'&&o.a&&nv&&nv!==old){relinkInAcc(o.a,old,nv);render()}};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};return i};
