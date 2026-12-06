@@ -28,6 +28,7 @@ export default function Dashboard({ cfg }) {
     // 1) Google Sheet data layer, 2) the dashboard screens.
     loadScript('/engine/sheet-db.js?v=' + v)
       .then(() => loadScript('/engine/dashboard.js?v=' + v))
+      .then(() => loadScript('/engine/google.js?v=' + v))
       .then(() => {
         const me = document.querySelector('.me');
         if (me && cfg.user) {

@@ -117,6 +117,7 @@
         { const old = document.getElementById('sheetProblem'); if (old) old.remove(); }
         if (j.people && window.__CFG) { const ch = JSON.stringify(j.people) !== JSON.stringify(window.__CFG.people || []); window.__CFG.people = j.people; if (ch && window.__applyPeople) setTimeout(window.__applyPeople, 0); }
         if (j.perms && window.__CFG) { const changed = JSON.stringify(j.perms) !== JSON.stringify(window.__CFG.perms); window.__CFG.perms = j.perms; if (changed && window.__applyPerms) window.__applyPerms(); }
+        window.__GA = j.gaccounts || { exists: false, headers: [], rows: [] }; if (window.__gaRender) setTimeout(window.__gaRender, 0);
         store.accounts = new Map(accountsToDocs(j.accounts).map((d) => [d.id, d.data]));
         if (j.details) { if (window.__CFG) window.__CFG.detailHeaders = j.details.headers || []; store.details = new Map((j.details.rows || []).map((d) => [d.id.toLowerCase(), d.data])); }
         Object.entries(j.collections || {}).forEach(([c, list]) => { store[c] = new Map(list.map((d) => [d.id, d.data])); });

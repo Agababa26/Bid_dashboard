@@ -472,3 +472,20 @@ td.has-note input.ed{background:var(--was);border-color:color-mix(in srgb,var(--
 /* menu stays blank until permissions are known (no flash of every page) */
 .side.pend .nav{visibility:hidden}
 .lockc{color:var(--mu);white-space:nowrap;cursor:not-allowed;font-size:12.5px}
+/* Bing / Google switch + Google views */
+#title{display:inline-block;vertical-align:middle}
+.srcsw{margin:0 0 0 12px;vertical-align:middle;padding:2px}.srcsw button{padding:4px 12px;display:inline-flex;align-items:center;gap:6px}
+.srcsw button.on{background:var(--prs);color:var(--pr)}
+.srcdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}.srcsw .srcdot{margin:0}
+.srcdot.b{background:#0ea5e9}.srcdot.g{background:linear-gradient(135deg,#4285f4 0 25%,#ea4335 25% 50%,#fbbc05 50% 75%,#34a853 75%)}
+.gcards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.gsc{font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;justify-content:space-between;align-items:center}.gsc:hover{border-color:var(--pr)}
+.gg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gbar{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,150px) 1fr 34px;gap:10px;align-items:center;width:100%;margin:6px 0;font-size:13px;cursor:pointer;border-radius:6px;padding:2px 4px}
+.gbar:hover{background:var(--hov)}.gbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gbar b{text-align:right}
+.gtab td{white-space:nowrap}.gtab .ed{width:150px}.gtab tr.gnew td{background:var(--prs)!important}
+.glink{margin-left:4px;text-decoration:none;color:var(--pr);font-weight:700}
+.gdel{height:28px;padding:0 8px;font-size:12px}
+.dd.c.gp-ok>span{color:var(--ok);font-weight:600}.dd.c.gp-no>span{color:var(--no);font-weight:600}.dd.c.gp-wa>span{color:var(--wa);font-weight:600}
+#g-rec .dd.fon{border-color:var(--pr);color:var(--pr)}
+@media (max-width:1300px){.gcards{grid-template-columns:repeat(3,minmax(0,1fr))}.gg{grid-template-columns:1fr}}
