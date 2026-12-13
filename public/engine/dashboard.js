@@ -1,6 +1,6 @@
 
 const OPT={Vertical:['Online gambling','Symmetric','Stake','AI girlfriend','ED'],'Account Type':['Company','Agency'],'Agency Partner':['Own accounts','InMobi','ProfitLobby'],'Account Status':['Active','Suspended','Requested','Not Created','Appealed'],'Detailed Status':['Verified','Final Suspension','Not Started','Ready to Launch','Setup in Progress','Running','Paused','Verification Pending','Action Required'],'License Status':['Without License','License Obtained','Apply for License','License Denied','Final Suspension'],Transferred:['Yes','No','Preparing','Onboarding','Bid. Media Buying'],Owner:['Ughur','Sanan','Gurban','Vugar','Sabina','Pasha','Rauf','Zekeriyya','Jale','Fexri','Saida','Kubilay','Revan','Aghababa','Mehemmed','Tahir','Elnur','Maria','Ulvi'],Ante_POD_Owner:['Aghababa','Sabuhi','Vagif','Pasha','Emre','Zakir','Orkhan Yuzbashov'],GEO:['UK','Denmark','Finland','Estonia','France','Czech Republic','Germany','Ireland','Norway','Portugal','Canada','US','Austria','Italy'],VAT:['TRUE','FALSE']};
-let COLS=['Month','Account ID','Account Alias','Vertical','Account Type','Agency Partner','Account Status','Detailed Status','License Status','License Status GEO','Transferred','Owner','Transferred Date','Transfer Stage Date','Account Stopped Time','Ante_POD_Owner','GEO','Website 1','Website 2','Website 3','Website 4','VAT','Final Shutdown Checklist'];
+let COLS=['Month','Account ID','Account Alias','Vertical','Account Type','Agency Partner','Account Status','Detailed Status','License Status','Status GEO','Transferred','Owner','Transferred Date','Transfer Stage Date','Account Stopped Time','Ante_POD_Owner','GEO','Website 1','Website 2','Website 3','Website 4','VAT','Final Shutdown Checklist'];
 const optsFor=c=>OPT[c]?[...new Set([...OPT[c],...rows.map(x=>x[c]).filter(Boolean)])]:null;
 const DDO=c=>c==='Month'?MONTHS.slice(1):optsFor(c);
 const today=()=>new Date().toLocaleDateString('en-CA');
@@ -55,7 +55,7 @@ function barList(el,f,grad){const r=dRows(f),vals=[...new Set([...(optsFor(f)||[
 // table card (one element, moved between views)
 const tc=document.createElement('div');tc.className='card';
 tc.innerHTML='<div class="chead"><h2>Account Records</h2><div class="tools"><button class="btn p" id="addbtn">+ Add account</button><input class="in" id="q" placeholder="Search accounts — a, b, c…" style="width:200px"><span id="fv"></span><span id="fs"></span><span id="fo"></span><button class="btn" id="clr">Clear</button><button class="btn" id="colt">All columns</button></div></div><div class="qf" id="addp" hidden style="align-items:center;background:var(--bg)"><input class="in" id="aid" placeholder="Account ID, e.g. ACC-1020" style="width:180px"><input class="in" id="aal" placeholder="Alias (optional, add later)" style="width:210px"><span id="aap"></span><span id="aag"></span><span id="aam"></span><button class="btn p" id="aok">Add account</button><button class="btn" id="acx">Cancel</button></div><div class="qf" id="qf"></div><div class="tw"><table class="clean"><thead><tr id="hr"></tr></thead><tbody id="tb"></tbody></table></div><div class="foot"><span id="cnt"></span><span><button class="btn" disabled>‹ Prev</button> <button class="btn" disabled>Next ›</button></span></div>';
-const ESS=['Month','Account ID','Account Alias','Vertical','Agency Partner','Account Status','Detailed Status','License Status','License Status GEO','Transferred','Owner','Ante_POD_Owner','GEO','Final Shutdown Checklist'];
+const ESS=['Month','Account ID','Account Alias','Vertical','Agency Partner','Account Status','Detailed Status','License Status','Status GEO','Transferred','Owner','Ante_POD_Owner','GEO','Final Shutdown Checklist'];
 const isWeb=c=>/^Website \d+$/.test(c),wIdx=x=>Object.keys(x).filter(c=>isWeb(c)&&String(x[c]||'').trim()).map(c=>+c.slice(8));
 let WK=0;const COLS_PRE=COLS.slice(0,COLS.indexOf('Website 1'));
 function syncCols(){const k=Math.max(1,...rows.flatMap(wIdx))+1;if(k!==WK){WK=k;COLS=[...COLS_PRE,...Array.from({length:k},(_,i)=>'Website '+(i+1)),'VAT','Final Shutdown Checklist'];buildHead()}}
@@ -94,7 +94,7 @@ const ovSt=x=>String(x['Account Status']||'').trim(),ovDs=x=>String(x['Detailed 
 const ovGrp=x=>{const st=ovSt(x).toLowerCase();if(st==='suspended')return's';if(!st||st==='requested'||st==='not created')return'q';return'a'};
 const ovQk=x=>{const st=ovSt(x).toLowerCase();return st==='requested'?'Requested':st==='not created'?'Not Created':'Empty'};
 const ovFin=x=>ovDs(x).toLowerCase()==='final suspension';
-const ovGeo=x=>String(x['License Status GEO']||'').split(/[,;/|]+/).map(g=>g.trim()).filter(Boolean);
+const ovGeo=x=>String(x['Status GEO']||'').split(/[,;/|]+/).map(g=>g.trim()).filter(Boolean);
 // overview filters: [{c:card,l:label,fn,m:'inc'|'exc'}]. Same card: includes add up (OR). Different cards: all must match. Excludes always remove.
 function ovPass(x,skip){const by={};S.ov.forEach(f=>{if(f.c!==skip)(by[f.c]=by[f.c]||[]).push(f)});
  return Object.values(by).every(fs=>{const inc=fs.filter(f=>f.m==='inc');if(inc.length&&!inc.some(f=>f.fn(x)))return false;return!fs.some(f=>f.m==='exc'&&f.fn(x))})}
@@ -152,7 +152,7 @@ function renderOV(){const box=$('#ownov');if(!box)return;const inM=rows.filter(i
    +ms.map(k=>row(k,mb.filter(x=>mk(x)===k),x=>mk(x)===k)).join('')+'</aside>'}
  box.innerHTML='<div class="ovtop"><h3><button class="ovhide" title="Hide the overview">▾</button> Owner overview</h3><span class="ovlg"><span><i class="ga"></i>Active</span><span><i class="gs"></i>Suspended</span><span><i class="gq"></i>Not created (Requested, Not Created, empty)</span></span><span class="ovhint">Follows the Month filter · click = include ✓ · click again = exclude ✕ · third click = off · selections combine and filter every card and the table</span></div>'
   +'<div class="ovbtns"><span class="lab">Owner</span>'+btn('All owners','All owners',inM.length)+owners.map(([o,n])=>btn(o,o,n)).join('')+(none?btn('No owner','No owner',none):'')+'</div>'
-  +tiles+'<div class="ovg">'+card('By vertical',vert,'',nV)+card('By transferred',tr,'',nT)+card('By license status · GEO',lic,'',nL)+'</div>';
+  +tiles+'<div class="ovg">'+card('By vertical',vert,'',nV)+card('By transferred',tr,'',nT)+card('By license status · Status GEO',lic,'',nL)+'</div>';
  box.innerHTML='<div class="ovwrap'+(MO?' mo':'')+'"><div class="ovmain">'+box.innerHTML+'</div>'+(MO?mon:'<button class="ovtab" title="Open the monthly view">📅 Monthly</button>')+'</div>';
  box.querySelectorAll('.ovb').forEach(b=>b.onclick=()=>{S.fo=b.dataset.o;const w=tc.querySelector('#fo');if(w)w.dataset.k='';render()});
  box.querySelectorAll('[data-i]').forEach(el=>el.onclick=e=>{e.stopPropagation();const f=F[+el.dataset.i];ovToggle(f.c,f.l,f.fn)});
@@ -187,10 +187,10 @@ function cellEl(x,c,inPanel){const td=document.createElement(inPanel?'div':'td')
      items.push({ic:'⊖',col:'var(--mu)',t:'Unattach from '+(x['Account ID']||'this account'),d:'The website stays in Website Accounts, with no account',fn:()=>unattachWeb(x,c)});
      actMenu(kb,items)}}
    sp.append(kb)}
-  td.append(sp)}else if(c==='Transferred Date'||c==='Transfer Stage Date'||c==='Account Stopped Time'){const i=document.createElement('input');i.type='date';i.className='in ed';i.style.width='150px';i.value=x[c]||'';i.onchange=()=>{x[c]=i.value;save(x,c,i.value);if(inPanel)afterEdit(x)};td.append(i)}else if(c==='License Status GEO'){td.append(geoInput(x,c))}else if(c==='Final Shutdown Checklist'){if(String(x[c]||'').trim())td.append(clBtn(x));else td.innerHTML='<span style="color:var(--mu)">—</span>'}else if(c==='Account ID'||c==='Account Alias'){const i=document.createElement('input');i.className='in ed'+(c==='Account ID'?' id':'');i.value=x[c]||'';i.placeholder=c==='Account Alias'?'Add alias':'';i.title='Click to edit';i.oninput=()=>{x[c]=i.value};i.onchange=()=>{save(x,c,i.value);if(inPanel)afterEdit(x)};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};td.append(i)}else td.textContent=x[c]??'';return td}
+  td.append(sp)}else if(c==='Transferred Date'||c==='Transfer Stage Date'||c==='Account Stopped Time'){const i=document.createElement('input');i.type='date';i.className='in ed';i.style.width='150px';i.value=x[c]||'';i.onchange=()=>{x[c]=i.value;save(x,c,i.value);if(inPanel)afterEdit(x)};td.append(i)}else if(c==='Status GEO'){td.append(geoInput(x,c))}else if(c==='Final Shutdown Checklist'){if(String(x[c]||'').trim())td.append(clBtn(x));else td.innerHTML='<span style="color:var(--mu)">—</span>'}else if(c==='Account ID'||c==='Account Alias'){const i=document.createElement('input');i.className='in ed'+(c==='Account ID'?' id':'');i.value=x[c]||'';i.placeholder=c==='Account Alias'?'Add alias':'';i.title='Click to edit';i.oninput=()=>{x[c]=i.value};i.onchange=()=>{save(x,c,i.value);if(inPanel)afterEdit(x)};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};td.append(i)}else td.textContent=x[c]??'';return td}
 // ---------- side panel: click an Account ID to see and edit every field ----------
 const RP={k:null};
-const RPG=[['Account',['Account ID','Account Alias','Month','Vertical','Account Type','Agency Partner']],['Status',['Account Status','Detailed Status','Account Stopped Time','Final Shutdown Checklist']],['Ownership & transfer',['Owner','Ante_POD_Owner','Transferred','Transfer Stage Date','Transferred Date']],['License',['License Status','License Status GEO','GEO','VAT']]];
+const RPG=[['Account',['Account ID','Account Alias','Month','Vertical','Account Type','Agency Partner']],['Status',['Account Status','Detailed Status','Account Stopped Time','Final Shutdown Checklist']],['Ownership & transfer',['Owner','Ante_POD_Owner','Transferred','Transfer Stage Date','Transferred Date']],['License',['License Status','Status GEO','GEO','VAT']]];
 function rpEl(){let p=document.getElementById('rp');if(p)return p;p=document.createElement('aside');p.id='rp';p.setAttribute('aria-label','Account fields');document.body.append(p);
  document.addEventListener('keydown',e=>{if(!RP.k)return;if(e.key==='Escape'&&!pp&&!(document.activeElement&&document.activeElement.closest('#acm')))closeRP()});return p}
 const rpRow=()=>rows.find(r=>r._k===RP.k);
@@ -283,9 +283,9 @@ function renderSCX(r){SXK=[];const n=f=>r.filter(f).length,pct=(a,b)=>b?Math.rou
  const acnt=extra=>cnt([['a',ac,G,'Active accounts',fAct,'act.'],['s',sus,RD,'Suspended accounts',fSus,'susp.'],...(extra||[])]);
  const by=(field,none)=>{const m={};r.forEach(x=>{const k=String(x[field]||'').trim();m[k]=m[k]||{t:0,a:0,s:0};m[k].t++;if(fAct(x))m[k].a++;else if(fSus(x))m[k].s++});
   return Object.entries(m).sort((a,b)=>(a[0]===''?1:0)-(b[0]===''?1:0)||b[1].t-a[1].t).map(([k,v])=>({n:k||none,nm:k?esc(k):`<i class="nv">${none}</i>`,l:(k||none),f:x=>String(x[field]||'').trim()===k,t:v.t,a:v.a,s:v.s}))};
- const l4=list('o',by('Ante_POD_Owner','No POD')),l6=list('g',by('License Status GEO','No licensed GEO'));
+ const l4=list('o',by('Ante_POD_Owner','No POD')),l6=list('g',by('Status GEO','No Status GEO'));
  const c4=card('By POD',tot,'All accounts',()=>true,'accounts',abar,acnt([['o',own,TX,'Own accounts',x=>!fAg(x),'own'],['g',agN,TX,'Agency accounts',fAg,'agency']]),'POD',l4[0],l4[1]);
- const c6=card('By licensed GEO',tot,'All accounts',()=>true,'accounts',abar,acnt(),'GEO',l6[0],l6[1]);
+ const c6=card('By Status GEO',tot,'All accounts',()=>true,'accounts',abar,acnt(),'GEO',l6[0],l6[1]);
  const el=$('#cards');el.innerHTML=c1+c2+c3+c4+c6;
  el.querySelectorAll('[data-k]').forEach(b=>{if(S.dx&&S.dx.l===b.dataset.l)b.classList.add('on');b.onclick=()=>setDX(b.dataset.l,SXK[+b.dataset.k])});
  el.querySelectorAll('[data-vf]').forEach(b=>b.onclick=()=>toggleDF('Vertical',b.dataset.vf));el.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>toggleDF('Agency Partner',b.dataset.pf));
@@ -421,7 +421,7 @@ function renderTrSw(){const w=$('#trsw');if(!w)return;const cur=document.querySe
   b.title=k==='all'?'Show every account':(on?'Click again to show all accounts':'Show only: '+l);
   b.onclick=()=>{S.tr=on&&k!=='all'?'all':k;render()};w.append(b)})}
 
-// ---------- country codes (License Status GEO) ----------
+// ---------- country codes (Status GEO) ----------
 // Short code in the sheet (UK, FR, DE…), full names offered while typing. UK is used for the United Kingdom.
 const ISO2='AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ');
 let COUNTRIES=null;
