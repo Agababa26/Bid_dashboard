@@ -228,3 +228,11 @@ npm run dev                  # http://localhost:3000
 | `lib/sheets.js` | Google Sheets access with the service account |
 | `lib/auth.js` | Google sign-in and the allowed-email check |
 | `middleware.js` | Sends signed-out visitors to the login page |
+
+## Postback report (`/postbacks`)
+The local postback-sync tool, moved into the dashboard with the same logic.
+- Open it from the sidebar (**Postback report ↗**). Access is set per person in **Users & Access → Postbacks**:
+  *View* = see the report and sync, *Edit* = also add costs. **Brands & deals** can be changed by admins only.
+- **↻ Sync postbacks** (also on page open) adds only the postbacks after the last `createdAT` in `Raw_Postback_data`.
+- Needs `MONGODB_URI` in Vercel → Settings → Environment Variables, and MongoDB Atlas → Network Access must allow `0.0.0.0/0`.
+- Code: `app/postbacks/route.js` (page), `app/api/pb/[action]/route.js` (API), `lib/pb/*` (sync, sheet data, exchange rates).
