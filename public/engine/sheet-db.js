@@ -157,7 +157,7 @@
         return 'You can only view Website Accounts';
       }
       case 'cards': case 'cardsecrets': return edit('card', 'Cards');
-      case 'details': return L('rec') === 'edit' ? '' : 'You can only view account details';
+      case 'details': return L('rec') === 'edit' || L('dash') === 'edit' ? '' : 'You can only view account details';
       case 'tasks': {
         if (L('task') === 'edit') return '';
         const f = Object.keys(op.data || {});
@@ -178,7 +178,8 @@
         const f = Object.keys(op.data || {}).filter((k) => k !== 'n' && k !== '_k');
         if (op.op === 'append' && L('card') === 'edit' && f.every((k) => ['Account ID', 'Month', 'Source'].includes(k))) return '';
         if (op.op === 'update' && L('web') === 'edit' && f.length && f.every(WEB_FIELD)) return '';
-        if (!['rec', 'xfer', 'dir'].some((k) => L(k) === 'edit')) return 'You can only view accounts';
+        // Dashboard "Edit" may change existing accounts, not add or delete them (same rule as the server)
+        if (!['rec', 'xfer', 'dir'].some((k) => L(k) === 'edit') && !(op.op === 'update' && L('dash') === 'edit')) return 'You can only view accounts';
         const fl = p.fields || [];
         const dn = p.deny || [];
         if (op.op === 'append' || op.op === 'delete') {

@@ -202,7 +202,7 @@ function rpHead(x){const st=x['Account Status']||'';return '<div class="rph"><di
  +'<div class="rpn"><span class="rpd"></span><button class="btn" data-a="prev" title="Previous account in the table (↑)">↑</button><button class="btn" data-a="next" title="Next account in the table (↓)">↓</button><button class="btn" data-a="x" title="Close (Esc)">✕</button></div></div>'
  +'<div class="rpb"><span class="pl '+(st==='Active'?'ok':st==='Suspended'?'no':st==='Requested'?'wa':'mu')+'">'+esc(st||'No status')+'</span>'+(x['Detailed Status']?'<span class="pl mu">'+esc(x['Detailed Status'])+'</span>':'')+(x.Transferred&&x.Transferred!=='No'?'<span class="pl">'+esc('Transferred: '+x.Transferred)+'</span>':'')+'</div>'}
 function drawRP(){const x=rpRow(),p=rpEl();if(!x){closeRP();return}
- const ro=!PERM().admin&&PL('rec')!=='edit';p.classList.toggle('ro',ro);
+ const ro=!canEdAcc();p.classList.toggle('ro',ro);
  const used=new Set(RPG.flatMap(g=>g[1]));const webs=COLS.filter(isWeb),filled=webs.filter(c=>String(x[c]||'').trim());
  const webShow=filled.length<webs.length?[...filled,webs.find(c=>!String(x[c]||'').trim())]:filled;
  const other=COLS.filter(c=>!used.has(c)&&!isWeb(c));
@@ -396,6 +396,8 @@ function assignDD(cur,cb){const n=pNames();const opts=['—',...new Set([...n,..
 // ---------- permissions (who can see / change what) ----------
 const PERM=()=>(window.__CFG&&window.__CFG.perms)||{admin:true,pages:{},fields:[],webImport:true};
 const PL=k=>PERM().admin?'edit':(PERM().pages[k]||'none');
+// may change an account here: Edit on Account Records, or Edit on Dashboard while the Dashboard is open
+const canEdAcc=()=>PERM().admin||PL('rec')==='edit'||(PL('dash')==='edit'&&(document.querySelector('.nav.on')||{}).dataset?.v==='dash');
 const canSync=()=>PERM().admin||(PL('web')==='edit'&&PL('card')==='edit');
 setTimeout(()=>{const sd=document.querySelector('.side.pend');if(sd)sd.classList.remove('pend')},10000);
 function applyPerms(){const P=PERM();{const sd=document.querySelector('.side');if(sd)sd.classList.remove('pend')}
@@ -485,7 +487,7 @@ function subDetails(){if(!db)return;db.collection('details').onSnapshot(x=>{DT={
 function openDetails(x){const id=String(x['Account ID']||'').trim();if(!id)return toast('This row has no Account ID');
  let m=$('#acm');if(!m){m=document.createElement('div');m.id='acm';m.innerHTML='<div class="bx"><div class="hd"><div><h3></h3><div class="sub"></div></div><button class="x" title="Close">✕</button></div><div class="sum"></div><div class="grid"></div><div class="ft"><span class="upd"></span><span style="flex:1"></span><button class="btn" data-a="c">Cancel</button><button class="btn p" data-a="s">Save details</button></div></div>';document.body.append(m);
   m.onclick=e=>{if(e.target===m)closeDetails()};m.querySelector('.x').onclick=closeDetails;m.querySelector('[data-a="c"]').onclick=closeDetails;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.classList.contains('on'))closeDetails()})}
- const d=dOf(x)||{},ro=!PERM().admin&&PL('rec')!=='edit',hs=DH();
+ const d=dOf(x)||{},ro=!canEdAcc(),hs=DH();
  m.querySelector('h3').textContent='Account details · '+id;
  m.querySelector('.sub').textContent=[x['Account Alias'],x['Agency Partner'],x.GEO].filter(Boolean).join(' · ');
  const pk=v=>v==='Active'?'ok':v==='Suspended'?'no':v==='Requested'?'wa':'mu';
