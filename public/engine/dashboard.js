@@ -721,7 +721,11 @@ function reconcile(){Object.values(WS).forEach(w=>{if(w.acc&&w.link)linkToAcc(w.
 function saveW(id,patch){WS[id]={...(WS[id]||{}),...patch};delete WS[id]._v;if(!db)return renderW();flash('Saving…',0);db.collection('websites').doc(id).set(WS[id]).then(()=>flash('● Saved',1)).catch(()=>{flash('Not saved',0);toast('Could not save')})}
 function saveC(id,secret){WC[id]={secret};if(!db)return;db.collection('webcreds').doc(id).set({secret}).then(()=>flash('● Saved',1)).catch(()=>{flash('Not saved',0);toast('Could not save')})}
 function addW(link,geo,vendor,by,secret,acc){const id='w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);saveW(id,{link,geo:geo||'',vendor:vendor||'',by:by||'',acc:acc||''});if(acc){linkToAcc(acc,link);render()}if(secret&&isAdmin)saveC(id,secret);return id}
-function delW(id){const dw=WS[id];if(dw){const da=accOf(dw);if(da){unlinkFromAcc(da,dw.link);render()}}delete WS[id];delete WC[id];if(db){db.collection('websites').doc(id).delete().catch(()=>toast('Could not delete'));db.collection('webcreds').doc(id).delete().catch(()=>{})}renderW();toast('Website removed')}
+function delW(id){const dw=WS[id];if(!dw)return; // already deleted (e.g. a double click)
+ // same link more than once: delete only this row, and keep the link on the account while another row still has it
+ const dup=Object.values(WS).filter(w=>ik(w.link)===ik(dw.link)).length,info={link:dw.link||'',acc:dw.acc||'',note:dw.note||'',dup};
+ if(dup<2){const da=accOf(dw);if(da){unlinkFromAcc(da,dw.link);render()}}
+ delete WS[id];delete WC[id];if(db){db.collection('websites').doc(id).delete(info).catch(()=>toast('Could not delete'));db.collection('webcreds').doc(id).delete(info).catch(()=>{})}renderW();toast('Website removed')}
 $('#wgdd').append(dd(OPT.GEO,'GEO',v=>{WN.geo=v}));
 const accIds=()=>rows.map(x=>x['Account ID']);
 let wAccKey='';

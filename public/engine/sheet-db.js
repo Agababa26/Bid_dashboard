@@ -290,7 +290,7 @@
         }
         return enqueue({ c, op: 'update', id, data: p });
       },
-      delete() {
+      delete(info) {
         { const w = whyNot({ c, op: 'delete', src: window.__SRC }); if (w) return denied(c, w); }
         local(c, id, () => undefined);
         if (c === 'accounts') {
@@ -299,7 +299,7 @@
           accMeta.delete(id);
           return enqueue({ c, op: 'delete', _doc: id, row: m.row, match: { id: m.id, alias: m.alias } });
         }
-        return enqueue({ c, op: 'delete', id });
+        return enqueue(info ? { c, op: 'delete', id, data: info } : { c, op: 'delete', id });
       },
     };
   }
