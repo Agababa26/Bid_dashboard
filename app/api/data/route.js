@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '../../../lib/auth';
 import { readAll } from '../../../lib/sheets';
 import { permsFor, canRead, people, isMine } from '../../../lib/perms';
+import { readOptions } from '../../../lib/options';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ export async function GET(req) {
       all.collections[c] = (all.collections[c] || []).filter((d) => keep[parent] && keep[parent].has(d.id));
     });
     if (!canRead(P, 'details') && all.details) all.details.rows = [];
-    return NextResponse.json({ ...all, perms: P, people: await people() }, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ ...all, perms: P, people: await people(), options: await readOptions() }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (e) {
     const m = String((e && e.errors && e.errors[0] && e.errors[0].message) || (e && e.message) || e);
     const hint = /invalid_grant|account not found/i.test(m) ? ' → the service account key in .env.local is wrong or was deleted in Google Cloud. Download a new JSON key and paste its private_key and client_email.'
