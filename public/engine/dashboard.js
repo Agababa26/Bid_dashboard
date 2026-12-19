@@ -2,10 +2,16 @@
 const OPT={Vertical:['Online gambling','Symmetric','Stake','AI girlfriend','ED'],'Account Type':['Company','Agency'],'Agency Partner':['Own accounts','InMobi','ProfitLobby'],'Account Status':['Active','Suspended','Requested','Not Created','Appealed'],'Detailed Status':['Verified','Final Suspension','Not Started','Ready to Launch','Setup in Progress','Running','Paused','Verification Pending','Action Required'],'License Status':['Without License','License Obtained','Apply for License','License Denied','Final Suspension'],Transferred:['Yes','No','Preparing','Onboarding','Bid. Media Buying'],Owner:['Ughur','Sanan','Gurban','Vugar','Sabina','Pasha','Rauf','Zekeriyya','Jale','Fexri','Saida','Kubilay','Revan','Aghababa','Mehemmed','Tahir','Elnur','Maria','Ulvi'],Ante_POD_Owner:['Aghababa','Sabuhi','Vagif','Pasha','Emre','Zakir','Orkhan Yuzbashov'],GEO:['UK','Denmark','Finland','Estonia','France','Czech Republic','Germany','Ireland','Norway','Portugal','Canada','US','Austria','Italy'],VAT:['TRUE','FALSE']};
 let COLS=['Month','Account ID','Account Alias','Vertical','Account Type','Agency Partner','Account Status','Detailed Status','License Status','Status GEO','Transferred','Owner','Transferred Date','Transfer Stage Date','Account Stopped Time','Ante_POD_Owner','GEO','Website 1','Website 2','Website 3','Website 4','VAT','Final Shutdown Checklist'];
 const optsFor=c=>OPT[c]?[...new Set([...OPT[c],...rows.map(x=>x[c]).filter(Boolean)])]:null;
-const DDO=c=>c==='Month'?MONTHS.slice(1):optsFor(c);
+const DDO=c=>c==='Month'?monthList().slice(1):optsFor(c);
 const today=()=>new Date().toLocaleDateString('en-CA');
 function link(x,c,v){if(c==='Transferred'){const a=v==='Yes'?today():'',b=(v==='Preparing'||v==='Onboarding')?today():'';x['Transferred Date']=a;x['Transfer Stage Date']=b;return{'Transferred Date':a,'Transfer Stage Date':b}}if(c==='Account Status'){const val=v==='Suspended'?today():'';x['Account Stopped Time']=val;return{'Account Stopped Time':val}}}
-const MONTHS=['All months'];['2026','2025'].forEach(y=>['Dec','Nov','Oct','Sep','Aug','Jul','Jun','May','Apr','Mar','Feb','Jan'].forEach(m=>{if(!(y==='2026'&&m==='Dec'))MONTHS.push(m+' '+y)}));MONTHS.push('No month');
+// month list: every month from the current one back to Jan 2025, plus any other month found in the data (newest first)
+const MN3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const curMonth=()=>{const d=new Date();return MN3[d.getMonth()]+' '+d.getFullYear()};
+const mKey=m=>{const x=String(m).match(/^([A-Za-z]{3}) (\d{4})$/);return x&&MN3.includes(x[1])?+x[2]*12+MN3.indexOf(x[1]):null};
+function monthList(){const d=new Date(),set=new Set();for(let k=d.getFullYear()*12+d.getMonth();k>=2025*12;k--)set.add(MN3[k%12]+' '+Math.floor(k/12));
+ try{rows.forEach(r=>{if(mKey(r.Month)!==null)set.add(r.Month)})}catch(e){}
+ return ['All months',...[...set].sort((a,b)=>mKey(b)-mKey(a)),'No month']}
 const AL=['Harbor Foods','Summit Bank','Lumen Health','Atlas Travel','Pixel Studio','Crest Retail','Nova Capital','Pulse Clinic','Voyage Co','Echo Media','Bright Mart','Ledger Trust','Wellspring','Skyline Tours'];
 const ML=['Oct 2026','Sep 2026','Aug 2026','Jul 2026'];
 const ST=[0,0,1,2,0,0,1,0,2,0,0,1,0,0];
@@ -26,7 +32,7 @@ function dd(opts,val,cb,cls='',newLabel){const b=document.createElement('button'
 function toast(t){if(window.__denyUntil>Date.now()&&!/^🔒/.test(t))return;if(/^🔒/.test(t))window.__denyUntil=Date.now()+1500;const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),1800)}
 
 // month filter
-function mfilter(){const w=$('#mdd');w.innerHTML='';w.append(dd(MONTHS,S.month,v=>{S.month=v;render()}));}
+function mfilter(){const w=$('#mdd');w.innerHTML='';w.append(dd(monthList(),S.month,v=>{S.month=v;render()}));}
 const inMonth=r=>S.month==='All months'||r.Month===S.month;
 const LIVE_DS=['verified','running','paused','action required','ready to launch'];
 const isActive=x=>String(x['Account Status']||'').trim()==='Active'&&LIVE_DS.includes(String(x['Detailed Status']||'').trim().toLowerCase());
@@ -72,7 +78,7 @@ function newAccount(id,al,partner,geo,month){const r={_k:'a'+Date.now(),n:Math.m
 const ap=tc.querySelector('#addp');
 tc.querySelector('#addbtn').onclick=()=>{if(!ap.hidden){ap.hidden=true;return}
  AN.partner='';AN.geo='';AN.month=CUR;
- [['#aap',OPT['Agency Partner'],'Agency Partner',v=>AN.partner=v,'Agency Partner'],['#aag',OPT.GEO,'GEO',v=>AN.geo=v,'GEO'],['#aam',MONTHS.slice(1),'Month',v=>AN.month=v,AN.month]].forEach(([sel,o,l,cb,val])=>{const w=tc.querySelector(sel);w.innerHTML='';w.append(dd(o,val,cb))});
+ [['#aap',OPT['Agency Partner'],'Agency Partner',v=>AN.partner=v,'Agency Partner'],['#aag',OPT.GEO,'GEO',v=>AN.geo=v,'GEO'],['#aam',monthList().slice(1),'Month',v=>AN.month=v,AN.month]].forEach(([sel,o,l,cb,val])=>{const w=tc.querySelector(sel);w.innerHTML='';w.append(dd(o,val,cb))});
  ap.hidden=false;tc.querySelector('#aid').focus()};
 tc.querySelector('#acx').onclick=()=>{ap.hidden=true};
 tc.querySelector('#aok').onclick=()=>{const id=tc.querySelector('#aid').value.trim(),al=tc.querySelector('#aal').value.trim();
@@ -631,7 +637,7 @@ $('#bkres').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
   const r=await Promise.allSettled(jobs);const bad=r.filter(x=>x.status==='rejected').length;
   msg.style.color=bad?'var(--no)':'var(--ok)';msg.textContent=bad?bad+' of '+jobs.length+' records could not be written. Run the restore again.':'Restored '+tot+' records, filled '+filled+' accounts, added '+added+' card-request accounts.';
   if(claude.__refresh)claude.__refresh();toast('Backup restored')},'Restore')};
-$('#addAcc').onclick=()=>{const i=$('#nid').value.trim(),a=$('#nal').value.trim();if(!i)return toast('Enter an Account ID');const r={_k:'a'+Date.now(),n:Math.max(0,...rows.map(x=>x.n||0))+1,Month:S.month==='All months'?ML[0]:S.month,'Account ID':i,'Account Alias':a};Object.keys(OPT).forEach(k=>r[k]=OPT[k][0]);r['Account Status']='Requested';r.Transferred='No';r.POD_Owner=r.GEO=r.VAT='';$('#nid').value=$('#nal').value='';if(db){const{_k,...d}=r;flash('Saving…',0);db.collection('accounts').doc(_k).set(d).then(()=>flash('● Saved',1)).catch(()=>{flash('Not saved',0);toast('Could not save')})}else{rows.push(r);render()}toast('Account added')};
+$('#addAcc').onclick=()=>{const i=$('#nid').value.trim(),a=$('#nal').value.trim();if(!i)return toast('Enter an Account ID');const r={_k:'a'+Date.now(),n:Math.max(0,...rows.map(x=>x.n||0))+1,Month:S.month==='All months'?curMonth():S.month,'Account ID':i,'Account Alias':a};Object.keys(OPT).forEach(k=>r[k]=OPT[k][0]);r['Account Status']='Requested';r.Transferred='No';r.POD_Owner=r.GEO=r.VAT='';$('#nid').value=$('#nal').value='';if(db){const{_k,...d}=r;flash('Saving…',0);db.collection('accounts').doc(_k).set(d).then(()=>flash('● Saved',1)).catch(()=>{flash('Not saved',0);toast('Could not save')})}else{rows.push(r);render()}toast('Account added')};
 
 // dropdown settings
 $('#setGrid').innerHTML=Object.keys(OPT).map(k=>`<div class="card"><div class="chead"><h2>${k}</h2><span class="badge">${OPT[k].length} options</span></div><div class="chips">${OPT[k].map(o=>`<div class="chip">${o}<div><button class="mini ph" title="Edit">✎</button><button class="mini ph" title="Remove">✕</button></div></div>`).join('')}</div><div class="add"><input class="in" placeholder="New option…"><button class="btn p ph">Add</button></div></div>`).join('');
@@ -656,7 +662,7 @@ const xFilt=(skip)=>xBase().filter(x=>XG.every(g=>g[0]===skip||XS[g[0]]==='all'|
 function renderX(){
  const r=xFilt(),cnt=(f)=>r.filter(f).length;
  $('#xm').textContent=XS.m;
- const m=$('#xmdd');m.innerHTML='';m.append(dd(MONTHS,XS.m,v=>{XS.m=v;renderX()}));
+ const m=$('#xmdd');m.innerHTML='';m.append(dd(monthList(),XS.m,v=>{XS.m=v;renderX()}));
  const geos=['All GEOs',...[...new Set(xBase().map(x=>x.GEO||'Not set'))].sort()];
  if(!geos.includes(XS.geo))XS.geo='All GEOs';
  const gw=$('#xgdd');gw.innerHTML='';gw.append(dd(geos,XS.geo,v=>{XS.geo=v;renderX()}));
