@@ -116,6 +116,7 @@
         if (!r.ok) throw new Error(j.error || 'Could not read the sheet');
         { const old = document.getElementById('sheetProblem'); if (old) old.remove(); }
         if (j.people && window.__CFG) { const ch = JSON.stringify(j.people) !== JSON.stringify(window.__CFG.people || []); window.__CFG.people = j.people; if (ch && window.__applyPeople) setTimeout(window.__applyPeople, 0); }
+        if (j.options) { window.__OPTS = j.options; if (window.__applyOptions) window.__applyOptions(j.options); }
         if (j.perms && window.__CFG) { const changed = JSON.stringify(j.perms) !== JSON.stringify(window.__CFG.perms); window.__CFG.perms = j.perms; if (changed && window.__applyPerms) window.__applyPerms(); }
         window.__GA = j.gaccounts || { exists: false, headers: [], rows: [] }; if (window.__gaRender) setTimeout(window.__gaRender, 0);
         store.accounts = new Map(accountsToDocs(j.accounts).map((d) => [d.id, d.data]));
