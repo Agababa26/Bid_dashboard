@@ -566,19 +566,23 @@ function renderMe(){const box=$('#meBody');if(!box)return;const m=MEU();
  const wtodo=Object.entries(WR).filter(([,r])=>isMe(r.assignee)&&r.status!=='Done'&&r.status!=='Rejected').sort((a,b)=>String(a[1].created||'').localeCompare(String(b[1].created||'')));
  const wmine=Object.entries(WR).filter(([,r])=>isMe(r.by)&&!isMe(r.assignee)).sort((a,b)=>((a[1].status==='Done')-(b[1].status==='Done'))||String(b[1].created||'').localeCompare(String(a[1].created||'')));
  const wpill=r=>r.status==='Done'?'<span class="pl ok">✓ Done'+(r.doneAt?' · '+esc(r.doneAt):'')+'</span>':r.status==='Ready'?'<span class="pl ok">Ready · moving to Websites</span>':r.status==='In progress'?'<span class="pl wa">In progress</span>':r.status==='Rejected'?'<span class="pl no">Rejected</span>':'<span class="pl mu">Requested</span>';
+ // card requests are a task for admins only (until the card is issued or rejected)
+ const creq=PERM().admin?Object.entries(CD).filter(([,c])=>!['Issued','Rejected'].includes(c.status||'Requested')).sort((a,b)=>String(a[1].reqDate||'').localeCompare(String(b[1].reqDate||''))):[];
  const open=tasks.filter(x=>x.t.status!=='Done'),late=open.filter(x=>x.s==='late');
- const nb=$('#men');if(nb)nb.textContent=(open.length+wtodo.length)||'';
+ const nb=$('#men');if(nb)nb.textContent=(open.length+wtodo.length+creq.length)||'';
  if(!$('#v-me').classList.contains('on'))return;
- $('#meCards').innerHTML=(m.name?'':'<div class="card sc" style="grid-column:1/-1;background:var(--was)"><div><span class="lbl">No user name yet</span><b style="font-size:14px">Ask an admin to set your user name on Users &amp; Access</b></div></div>')+stat('Open tasks',open.length,'✓','var(--prs)','var(--pr)')+stat('Website requests to do',wtodo.length,'⌁','var(--was)','var(--wa)')+stat('Overdue',late.length,'!','var(--nos)','var(--no)')+stat('My accounts',accs.length,'☰','var(--oks)','var(--ok)')+stat('My cards',cards.length,'▭','var(--hov)','var(--mu)')+stat('My websites',webs.length,'⌁','var(--hov)','var(--mu)');
+ $('#meCards').innerHTML=(m.name?'':'<div class="card sc" style="grid-column:1/-1;background:var(--was)"><div><span class="lbl">No user name yet</span><b style="font-size:14px">Ask an admin to set your user name on Users &amp; Access</b></div></div>')+stat('Open tasks',open.length,'✓','var(--prs)','var(--pr)')+stat('Website requests to do',wtodo.length,'⌁','var(--was)','var(--wa)')+(PERM().admin?stat('Card requests to do',creq.length,'▭','var(--was)','var(--wa)'):'')+stat('Overdue',late.length,'!','var(--nos)','var(--no)')+stat('My accounts',accs.length,'☰','var(--oks)','var(--ok)')+stat('My cards',cards.length,'▭','var(--hov)','var(--mu)')+stat('My websites',webs.length,'⌁','var(--hov)','var(--mu)');
  const sec=(t,n,head,body,empty)=>'<div class="card" style="margin-bottom:12px"><div class="chead"><h2>'+t+'</h2><span class="badge">'+n+'</span></div>'+(n?'<div class="tw"><table class="sm wide"><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>':'<div class="note" style="padding:14px">'+empty+'</div>')+'</div>';
  const pk=v=>v==='Active'?'ok':v==='Suspended'?'no':v==='Requested'?'wa':'mu';
  let h=sec('My tasks',tasks.length,['Task','Account','Deadline','Status'],tasks.map(({id,t,s})=>'<tr'+(s==='late'&&t.status!=='Done'?' style="background:var(--nos)"':s==='soon'&&t.status!=='Done'?' style="background:var(--was)"':'')+'><td>'+esc(t.task)+'</td><td>'+esc(t.account||'—')+'</td><td>'+esc(t.deadline||'—')+(s==='late'&&t.status!=='Done'?' <span class="pl no">Overdue</span>':'')+'</td><td data-tk="'+esc(id)+'"></td></tr>').join(''),'No tasks for you.');
+ if(PERM().admin)h+=sec('Card requests to do',creq.length,['Account ID','Platform','Requested by','Since','Status',''],creq.map(([id,c])=>'<tr><td><b>'+esc(c.code||'—')+'</b></td><td>'+(c.platform?esc(c.platform):'<span class="pl wa">Not chosen</span>')+'</td><td>'+esc(c.by||'—')+'</td><td>'+esc(c.reqDate||'—')+'</td><td><span class="pl wa">'+esc(c.status||'Requested')+'</span></td><td><button class="btn" data-copen="'+esc(id)+'" style="padding:3px 9px;font-size:12px">Open</button></td></tr>').join(''),'No card requests waiting.');
  h+=sec('Website requests to do',wtodo.length,['Domain','Account ID','GEO','Vendor','Note','Requested by','Since','Progress'],wtodo.map(([id,r])=>'<tr><td><b>'+esc(r.domain||'—')+'</b>'+(r.bt>1?' <span class="pl mu">'+r.bn+' of '+r.bt+'</span>':'')+'</td><td>'+esc(r.account||'—')+'</td><td>'+esc(r.geo||'—')+'</td><td>'+esc(r.vendor||'—')+'</td><td>'+esc(r.note||'')+'</td><td>'+esc(r.by||'—')+'</td><td>'+esc(r.created||'—')+'</td><td data-wr="'+esc(id)+'"></td></tr>').join(''),'No website requests assigned to you.');
  h+=sec('My accounts',accs.length,['Account ID','Alias','Status','Detailed status','GEO','Vertical'],accs.map(x=>'<tr><td><b>'+esc(x['Account ID'])+'</b></td><td>'+esc(x['Account Alias']||'—')+'</td><td><span class="pl '+pk(x['Account Status'])+'">'+esc(x['Account Status']||'—')+'</span></td><td>'+esc(x['Detailed Status']||'—')+'</td><td>'+esc(x.GEO||'—')+'</td><td>'+esc(x.Vertical||'—')+'</td></tr>').join(''),'No accounts where you are the Owner.');
  h+=sec('My cards',cards.length,['Account ID','Card label','Card number','CVV','Expiry','Status','State'],cards.map(o=>{const c=o.c,sx=CS[o.id]||{};return '<tr'+(o.st==='tofreeze'?' style="background:var(--nos)"':'')+'><td><b>'+esc(c.code)+'</b></td><td>'+esc(c.name||'—')+'</td><td style="font-family:ui-monospace,monospace">'+esc(sx.number||(c.last4?'•••• '+c.last4:'—'))+'</td><td style="font-family:ui-monospace,monospace">'+esc(sx.cvv||'—')+'</td><td>'+esc(c.exp||'—')+'</td><td>'+esc(c.status||'Requested')+'</td><td>'+(o.st==='tofreeze'?'<span class="pl no">⚠ Freeze needed</span>':o.st==='frozen'?'<span class="pl frzp">❄ Frozen</span>':o.st==='active'?'<span class="pl ok">Active</span>':'<span class="pl wa">Pending</span>')+'</td></tr>'}).join(''),'No cards assigned to you.');
  h+=sec('My websites',webs.length,['Website','Account','GEO','Vendor','IP / root password'],webs.map(id=>{const w=WS[id];return '<tr><td><b>'+esc(w.link)+'</b></td><td>'+esc(w.acc||'—')+'</td><td>'+esc(w.geo||'—')+'</td><td>'+esc(w.vendor||'—')+'</td><td style="font-family:ui-monospace,monospace">'+esc((WC[id]&&WC[id].secret)||'—')+'</td></tr>'}).join(''),'No websites assigned to you.');
  h+=sec('Website requests I made',wmine.filter(([,r])=>r.status!=='Done'&&r.status!=='Rejected').length+(wmine.some(([,r])=>r.status==='Done')?' open · '+wmine.filter(([,r])=>r.status==='Done').length+' done':''),['Domain','Account ID','Assigned to','Requested','Note','Progress'],wmine.map(([,r])=>'<tr'+(r.status==='Done'?' style="opacity:.75"':'')+'><td><b>'+esc(r.domain||'—')+'</b></td><td>'+esc(r.account||'—')+'</td><td>'+(r.assignee?esc(r.assignee):'<span style="color:var(--mu)">Not assigned</span>')+'</td><td>'+esc(r.created||'—')+'</td><td>'+esc(r.note||'')+'</td><td>'+wpill(r)+'</td></tr>').join(''),'No website requests from you.');
  box.innerHTML=h;
+ box.querySelectorAll('[data-copen]').forEach(b=>b.onclick=()=>{const n=document.querySelector('.nav[data-v="card"]');if(n)n.click();CF.f='pend';$('#cq').value=(CD[b.dataset.copen]||{}).code||'';renderC()});
  box.querySelectorAll('[data-wr]').forEach(td=>{const id=td.dataset.wr,r=WR[id];const d=dd(WRP.filter(p=>p!=='Done'),r.status||'Requested',v=>{if(v==='Ready'){if(!wrReady(id))renderMe();return}saveWRp(id,{status:v,progressAt:today()})},'c');d.style.minWidth='110px';td.append(d);
   if(PL('web')==='edit'||PERM().admin){const b=document.createElement('button');b.className='btn';b.style.cssText='margin-left:6px;padding:3px 9px;font-size:12px';b.textContent='Open';b.title='Open it in Website Accounts → Website requests';b.onclick=()=>{const n=document.querySelector('.nav[data-v="web"]');if(n)n.click();setWTab('req');$('#wrq').value=r.domain||r.account||'';renderWR()};td.append(b)}});
  box.querySelectorAll('[data-tk]').forEach(td=>{const id=td.dataset.tk,t=TK[id];const d=dd(TST,t.status||'To do',v=>{const p={status:v,doneAt:v==='Done'?today():''};TK[id]={...TK[id],...p};renderMe();renderTasks();if(db){flash('Saving…',0);db.collection('tasks').doc(id).update(p).then(()=>flash('● Saved',1)).catch(()=>{})}},'c');d.style.minWidth='110px';td.append(d)})}
@@ -1033,21 +1037,36 @@ const idExists=id=>rows.some(x=>String(x['Account ID']).trim().toLowerCase()===S
 function ensureAccount(id){if(idExists(id))return false;
  const k='a-'+ik(id)+'--'+ik(CUR),r={n:Math.max(0,...rows.map(x=>x.n||0))+1,Month:CUR,'Account ID':id,Source:'Card request '+today()};
  if(db){flash('Saving…',0);db.collection('accounts').doc(k).set(r).then(()=>flash('● Saved',1)).catch(()=>{flash('Not saved',0);toast('Could not add the account')})}else rows.push({...r,_k:k});return true}
-function checkNew(){const v=$('#cnew').value.trim(),m=$('#cmsg'),i=$('#cnew'),by=$('#cby').value.trim();let ok=false;
+// Google accounts live in the Google_Accounts tab (window.__GA); ChatGPT accounts are in no sheet
+const PLATS=['Bing','Google','ChatGPT'];
+const gaHas=id=>{const g=window.__GA||{},c=(g.headers||[]).findIndex(h=>String(h).trim().toLowerCase()==='account id');return c>=0&&(g.rows||[]).some(r=>String(r.values[c]||'').trim().toLowerCase()===String(id).trim().toLowerCase())};
+const MONTHN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+async function ensureGoogle(id){if(gaHas(id))return false;
+ try{const data={'Account ID':id,Date:MONTHN[new Date().getMonth()]};const r=await fetch('/api/batch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ops:[{c:'gaccounts',op:'append',data}]})});const j=await r.json();const x=(j.results||[])[0];
+  if(!r.ok||!x||!x.ok)throw new Error((x&&x.error)||j.error||'Could not add the Google account');
+  const g=window.__GA||(window.__GA={exists:true,headers:[],rows:[]});if(!g.headers.length)g.headers=['Date','Account ID'];const vals=g.headers.map(h=>data[h]||'');g.rows.push({row:x.row,values:vals});if(window.__gaRender)window.__gaRender();return true}
+ catch(e){toast(e.message);return false}}
+// add the account to the sheet of its platform when it is not there yet
+async function ensureFor(plat,id){return plat==='Google'?ensureGoogle(id):plat==='Bing'?ensureAccount(id):false}
+function checkNew(){const v=$('#cnew').value.trim(),m=$('#cmsg'),i=$('#cnew'),by=$('#cby').value.trim(),pl=$('#cplat').value;let ok=false;
+ const inSheet=pl==='Google'?gaHas(v):pl==='Bing'?idExists(v):false,where=pl==='Google'?'Google_Accounts':'Account Records';
  if(!v){m.textContent='';i.style.borderColor=''}
  else if(/\s/.test(v)){m.style.color='var(--no)';m.textContent='✕ Account ID cannot contain spaces.';i.style.borderColor='var(--no)'}
  else{const lo=v.toLowerCase(),mine=Object.values(CD).filter(c=>String(c.code||'').trim().toLowerCase()===lo),open=mine.find(c=>c.status==='Requested'),has=mine.filter(c=>c.status!=='Requested');
   if(open){m.style.color='var(--no)';m.textContent='✕ A card for '+v+' is already requested'+(open.reqDate?' ('+open.reqDate+')':'')+(open.by?' by '+open.by:'')+'. No need to request it again.';i.style.borderColor='var(--no)'}
-  else if(idExists(v)){ok=true;m.style.color='var(--ok)';m.textContent='✓ '+v+' is in Account Records. The card will be requested for it (no new account is added)'+(has.length?'. Note: it already has '+has.length+' card'+(has.length>1?'s':''):'')+(by?'':'. Fill in Requested by');i.style.borderColor='var(--ok)'}
-  else{ok=true;m.style.color='var(--ok)';m.textContent='✓ New Account ID. It will be added to Account Records'+(by?'':'. Fill in Requested by');i.style.borderColor='var(--ok)'}}
- $('#creq').disabled=!(ok&&by);return ok&&by}
-$('#cnew').oninput=checkNew;$('#cby').oninput=checkNew;
+  else if(!pl){ok=true;m.style.color='var(--mu)';m.textContent='Choose the platform: Bing, Google or ChatGPT';i.style.borderColor=''}
+  else if(pl==='ChatGPT'){ok=true;m.style.color='var(--ok)';m.textContent='✓ ChatGPT card for '+v+' (no account sheet is changed)'+(by?'':'. Fill in Requested by');i.style.borderColor='var(--ok)'}
+  else if(inSheet){ok=true;m.style.color='var(--ok)';m.textContent='✓ '+v+' is in '+where+'. The card will be requested for it (no new account is added)'+(has.length?'. Note: it already has '+has.length+' card'+(has.length>1?'s':''):'')+(by?'':'. Fill in Requested by');i.style.borderColor='var(--ok)'}
+  else{ok=true;m.style.color='var(--ok)';m.textContent='✓ New Account ID. It will be added to '+where+(by?'':'. Fill in Requested by');i.style.borderColor='var(--ok)'}}
+ $('#creq').disabled=!(ok&&by&&pl);return ok&&by&&pl}
+$('#cnew').oninput=checkNew;$('#cby').oninput=checkNew;$('#cplat').onchange=checkNew;
 ['cnew','cby'].forEach(x=>$('#'+x).onkeydown=e=>{if(e.key==='Enter')$('#creq').click()});
-$('#creq').onclick=()=>{if(!checkNew())return;const code=$('#cnew').value.trim(),by=$('#cby').value.trim()||MEU().name;
+$('#creq').onclick=async()=>{if(!checkNew())return;const code=$('#cnew').value.trim(),by=$('#cby').value.trim()||MEU().name,plat=$('#cplat').value;
  const ex=rows.find(x=>String(x['Account ID']).trim().toLowerCase()===code.toLowerCase()),acode=ex?String(ex['Account ID']).trim():code;
- const added=ensureAccount(acode);const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
- saveCard(id,{code:acode,by,note:'',status:'Requested',reqDate:today(),name:acode,bank:'',exp:''});
- $('#cnew').value='';$('#cby').value='';checkNew();CF.f='all';render();toast(added?acode+' added to Account Records and card requested':'Card requested for '+acode)};
+ $('#creq').disabled=true;const added=await ensureFor(plat,acode);const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+ saveCard(id,{code:acode,by,note:'',status:'Requested',reqDate:today(),name:acode,bank:'',exp:'',platform:plat});
+ $('#cnew').value='';$('#cby').value='';$('#cplat').value='';checkNew();CF.f='all';render();renderMe();
+ toast(added?acode+' added to '+(plat==='Google'?'Google_Accounts':'Account Records')+' and card requested':'Card requested for '+acode+' ('+plat+')')};
 $('#cq').oninput=()=>renderC();
 function renderC(){
  const ord={tofreeze:0,unfreeze:1,frozen:2};
@@ -1068,7 +1087,10 @@ function renderC(){
  const B=$('#cBody');B.innerHTML='';
  list.forEach(o=>{const c=o.c,tr=document.createElement('tr');tr.className=o.st==='frozen'?'frz':o.st==='tofreeze'?'tfz':o.lab.st==='bad'?'lbad':'';const cell=el=>{const td=document.createElement('td');if(typeof el==='string')td.innerHTML=el;else td.append(el);tr.append(td);return td};
   const inp=(f,p,wd,fix)=>{const i=document.createElement('input');i.className='in ed';i.style.width=wd+'px';i.placeholder=p;i.value=c[f]||'';i.onchange=()=>{let v=i.value.trim();if(fix)v=fix(v);i.value=v;saveCard(o.id,{[f]:v})};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};return i};
-  {const d=dd(codes(),c.code||'Select…',v=>{saveCard(o.id,{code:v});render()},'c');d.style.minWidth='110px';const td=cell(d);if(o.cs==='none')td.insertAdjacentHTML('beforeend',' <span class="pl mu" title="This Account ID is not in Account Records">no account</span>')}
+  {const d=dd(codes(),c.code||'Select…',v=>{saveCard(o.id,{code:v});render()},'c');d.style.minWidth='110px';const td=cell(d);if(o.cs==='none'&&!(c.platform==='Google'&&gaHas(c.code))&&c.platform!=='ChatGPT')td.insertAdjacentHTML('beforeend',' <span class="pl mu" title="This Account ID is not in Account Records">no account</span>')}
+  {const done=['Issued','Rejected'].includes(c.status),pl=c.platform||'';
+   if(done){cell(pl?'<span class="pl mu">'+esc(pl)+'</span>':'<span style="color:var(--mu)">—</span>')}
+   else{const d=dd(PLATS,pl||'Choose…',async v=>{if(v===pl)return;saveCard(o.id,{platform:v});const a=await ensureFor(v,c.code);renderC();renderMe();if(a)toast(c.code+' added to '+(v==='Google'?'Google_Accounts':'Account Records'))},'c');d.style.minWidth='100px';d.title='Platform — can be changed until the request is completed';if(!pl)d.style.borderColor='var(--wa)';cell(d)}}
   cell(o.acc.length?o.acc.slice(0,2).map(x=>`<span class="pl ${x['Account Status']==='Suspended'?'no':isActive(x)?'ok':'wa'}" title="${esc(x['Account Status'])} · ${esc(x.Month)}">${esc(x['Account Alias']||x['Account ID'])}</span>`).join(' ')+(o.acc.length>2?` <span class="pl mu">+${o.acc.length-2}</span>`:''):'<span style="color:var(--mu)">—</span>');
   if(true){const sp=document.createElement('span');sp.style.cssText='display:inline-flex;gap:3px;align-items:center';const sec=CS[o.id]||{};
    const mk=(f,ph,w)=>{const i=document.createElement('input');i.className='in ed';i.type='text';i.autocomplete='off';i.style.width=w+'px';i.placeholder=ph;i.value=sec[f]||'';i.onchange=()=>{const v=i.value.replace(/\s/g,'');saveCS(o.id,{[f]:v})};i.onkeydown=e=>{if(e.key==='Enter')i.blur()};return i};
@@ -1095,9 +1117,9 @@ function renderC(){
    else td.innerHTML=o.st==='rej'?'<span class="pl mu">Rejected</span>':'<span class="pl wa">Pending</span>'+(o.cs==='inactive'?' <span class="pl no">Account suspended</span>':'');
    tr.append(td)}
   {const d=document.createElement('button');d.className='dbtn';d.textContent='🗑 Delete';d.onclick=()=>askDel('Delete this card?','The card of account '+(c.code||'')+' and its saved number / CVV will be removed.',()=>delCard(o.id));cell(d);tr.lastChild.className='dcol'}B.append(tr)});
- if(!list.length)B.innerHTML='<tr><td colspan="10" style="text-align:center;color:var(--mu);padding:26px">'+(all.length?'No cards match these filters.':'No cards yet. Request one above.')+'</td></tr>'}
+ if(!list.length)B.innerHTML='<tr><td colspan="11" style="text-align:center;color:var(--mu);padding:26px">'+(all.length?'No cards match these filters.':'No cards yet. Request one above.')+'</td></tr>'}
 function subCards(){const quiet=()=>{const a=document.activeElement;return a&&a.classList&&a.classList.contains('ed')};
- db.collection('cards').onSnapshot(s=>{READY.card=1;CD={};s.docs.forEach(d=>CD[d.id]=d.data());if(!quiet())renderC();renderAttn()},()=>{});
+ db.collection('cards').onSnapshot(s=>{READY.card=1;CD={};s.docs.forEach(d=>CD[d.id]=d.data());if(!quiet())renderC();renderAttn();renderMe()},()=>{});
  db.collection('cardsecrets').onSnapshot(s=>{CS={};s.docs.forEach(d=>CS[d.id]=d.data());if(!quiet())renderC()},()=>{})}
 
 // navigation
