@@ -489,3 +489,13 @@ td.has-note input.ed{background:var(--was);border-color:color-mix(in srgb,var(--
 .dd.c.gp-ok>span{color:var(--ok);font-weight:600}.dd.c.gp-no>span{color:var(--no);font-weight:600}.dd.c.gp-wa>span{color:var(--wa);font-weight:600}
 #g-rec .dd.fon{border-color:var(--pr);color:var(--pr)}
 @media (max-width:1300px){.gcards{grid-template-columns:repeat(3,minmax(0,1fr))}.gg{grid-template-columns:1fr}}
+/* dropdown lists (<select>): readable in dark mode — white text on the card colour */
+select option,select optgroup{background:var(--card);color:var(--tx)}
+select option:disabled{color:var(--mu)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}
+:root[data-theme="dark"]{color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+select.in{color:var(--tx)}
+/* theme switch in the sidebar */
+.thm{margin:auto 4px 6px;display:flex}.thm button{flex:1;padding:5px 2px;font-size:11.5px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:3px}
+.thm+.me{margin-top:0}
