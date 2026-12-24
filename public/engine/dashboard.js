@@ -492,7 +492,21 @@ const COMPANY_F=/company|registration|vat|legal|incorporat/i;
 const PERSON_F=/first name|last name|surname|full name|owner|director|birth|passport|personal id|id number|nationality|citizenship|home address|individual|gender/i;
 const INDIV_DEFAULT=['First Name','Last Name','Date of Birth','Place of Birth','Nationality','Passport / ID Number','Home Address'];
 const INDIV_F=PERSON_F;
-const kindOfAcc=x=>/individual|person/i.test(String(x['Account Type']||''))?'Individual':'Company';
+const kindOfAcc=x=>/individual|person/i.test(String(x['Account Type']||(x._google&&(dOf(x)||{})['Account Type'])||''))?'Individual':'Company';
+window.detBtnFor=x=>detBtn(x);
+// Bing row -> Google_Accounts row (same meaning, Google's column names). Details stay with the Account ID.
+const M3FULL={Jan:'January',Feb:'February',Mar:'March',Apr:'April',May:'May',Jun:'June',Jul:'July',Aug:'August',Sep:'September',Oct:'October',Nov:'November',Dec:'December'};
+async function moveToGoogle(x){if(!PERM().admin)throw new Error('Only admins can move accounts');
+ const id=String(x['Account ID']||'').trim();if(gaHas(id))throw new Error(id+' is already in Google_Accounts');
+ const web=Object.keys(x).filter(k=>/^website/i.test(k)).sort().map(k=>String(x[k]||'').trim()).find(Boolean)||'';
+ const tr=String(x.Transferred||'').trim().toLowerCase()==='yes'?'Transferred':'Not Transferred';
+ const data={Date:M3FULL[String(x.Month||'').slice(0,3)]||'','Account ID':id,'Account Alias':x['Account Alias']||'',Vertical:x.Vertical||'',Website:web,Geo:x.GEO||x['Status GEO']||'','Transfer Status':tr,Owner:x.Owner||'',Status:x['Account Status']||'',Note:x.Note||'',Ante_POD_Owner:x.Ante_POD_Owner||''};
+ Object.keys(data).forEach(k=>{if(!data[k])delete data[k]});
+ const r=await fetch('/api/batch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ops:[{c:'gaccounts',op:'append',data}]})});const j=await r.json();const res=(j.results||[])[0];
+ if(!r.ok||!res||!res.ok)throw new Error((res&&res.error)||j.error||'Could not add it to Google_Accounts');
+ const g=window.__GA||(window.__GA={exists:true,headers:Object.keys(data),rows:[]});g.rows.push({row:res.row,values:g.headers.map(h=>data[h]||'')});if(window.__gaRender)window.__gaRender();
+ // only after Google has it: remove the Bing row
+ await db.collection('accounts').doc(x._k).delete();rows=rows.filter(y=>y._k!==x._k);render()}
 function detBtn(x){const b=document.createElement('button');const n=dFilled(x),tot=DH().filter(h=>!/^updated (at|by)$/i.test(h)).length;
  b.className='detb'+(n?' has':'');b.textContent='🗂';b.title=n?'Account details: '+n+' of '+tot+' filled':'Add account details (company, VAT, phone, email…)';b.onclick=e=>{e.stopPropagation();openDetails(x)};return b}
 function subDetails(){if(!db)return;db.collection('details').onSnapshot(x=>{DT={};x.docs.forEach(d=>DT[d.id]=d.data());const m=$('#acm');if(!(m&&m.classList.contains('on')))render()},()=>{})}
@@ -503,7 +517,9 @@ function openDetails(x){const id=String(x['Account ID']||'').trim();if(!id)retur
  m.querySelector('h3').textContent='Account details · '+id;
  m.querySelector('.sub').textContent=[x['Account Alias'],x['Agency Partner'],x.GEO].filter(Boolean).join(' · ');
  const pk=v=>v==='Active'?'ok':v==='Suspended'?'no':v==='Requested'?'wa':'mu';
- m.querySelector('.sum').innerHTML=[['Status','<span class="pl '+pk(x['Account Status'])+'">'+esc(x['Account Status']||'—')+'</span>'],['Detailed status',esc(x['Detailed Status']||'—')],['License',esc(x['License Status']||'—')],['Owner',esc(x.Owner||'—')],['POD owner',esc(x.Ante_POD_Owner||'—')],['Month',esc(x.Month||'—')]].map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('');
+ m.querySelector('h3').textContent='Account details · '+id+(x._google?' · Google':'');
+ m.querySelector('.sum').innerHTML=(x._google?[['Status','<span class="pl '+pk(x['Account Status'])+'">'+esc(x['Account Status']||'—')+'</span>'],['Transfer',esc(x['Transfer Status']||'—')],['Vertical',esc(x.Vertical||'—')],['Owner',esc(x.Owner||'—')],['POD owner',esc(x.Ante_POD_Owner||'—')],['Month',esc(x.Month||'—')]]
+  :[['Status','<span class="pl '+pk(x['Account Status'])+'">'+esc(x['Account Status']||'—')+'</span>'],['Detailed status',esc(x['Detailed Status']||'—')],['License',esc(x['License Status']||'—')],['Owner',esc(x.Owner||'—')],['POD owner',esc(x.Ante_POD_Owner||'—')],['Month',esc(x.Month||'—')]]).map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('');
  const g=m.querySelector('.grid');g.innerHTML='';
  let kind=kindOfAcc(x);const kind0=kind;
  // header: Account ID (attached automatically) + Company / Individual switch
@@ -554,10 +570,18 @@ function openDetails(x){const id=String(x['Account ID']||'').trim();if(!id)retur
  m.querySelector('.upd').textContent=ro?'👁 View only':(d[ua]?'Last saved '+d[ua]+(d[ub]?' by '+d[ub]:''):'Not saved yet');
  const sv=m.querySelector('[data-a="s"]');sv.style.display=ro?'none':'';sv.onclick=()=>{collect();const p={};
   Object.entries(vals).forEach(([h,v])=>{if(/^updated (at|by)$/i.test(h)||/^account id$/i.test(h))return;v=String(v??'').trim();if(v!==String(d[h]||'').trim())p[h]=v});
-  if(kind!==kind0){save(x,'Account Type',kind);x['Account Type']=kind}
+  if(kind!==kind0){if(x._google)p['Account Type']=kind;else{save(x,'Account Type',kind);x['Account Type']=kind}}
   if(!Object.keys(p).length){closeDetails();if(kind!==kind0)render();return}
   const k=id.toLowerCase();const isNew=!DT[k];DT[k]={...(DT[k]||{}),...p};flash('Saving…',0);
-  db.collection('details').doc(k).update(isNew?{...p,'Account ID':id}:p).then(()=>{flash('● Saved',1);toast('Details saved for '+id)}).catch(()=>{flash('Not saved',0)});closeDetails();render()};
+  db.collection('details').doc(k).update(isNew?{...p,'Account ID':id}:p).then(()=>{flash('● Saved',1);toast('Details saved for '+id)}).catch(()=>{flash('Not saved',0)});closeDetails();render();if(window.__gaRender)window.__gaRender()};
+ // admin only: move a Bing account to Google (Google_Accounts tab), then remove it from Accounts
+ let mv=m.querySelector('[data-a="mv"]');if(!mv){mv=document.createElement('button');mv.className='btn';mv.dataset.a='mv';m.querySelector('.ft').insertBefore(mv,m.querySelector('.ft').children[1])}
+ mv.style.display=PERM().admin&&!x._google&&x._k?'':'none';mv.textContent='Move to Google →';delete mv.dataset.sure;mv.style.color='';mv.disabled=false;
+ mv.onclick=async()=>{const lost=['Detailed Status','License Status','Agency Partner','Account Type','Transferred Date','Account XID'].filter(h=>String(x[h]||'').trim());
+  if(!mv.dataset.sure){mv.dataset.sure=1;mv.style.color='var(--no)';mv.textContent='Sure? Move '+id+' to Google';if(lost.length)mv.title='Not kept (Google has no such column): '+lost.join(', ');return}
+  mv.disabled=true;mv.textContent='Moving…';
+  try{await moveToGoogle(x);closeDetails();toast(id+' moved to Google'+(lost.length?' · not kept: '+lost.join(', '):''))}
+  catch(e){toast(e.message);mv.disabled=false;mv.textContent='Move to Google →';delete mv.dataset.sure;mv.style.color=''}};
  m.classList.add('on');const f=g.querySelector('.grid2 input[data-h],.grid2 textarea[data-h]');if(f&&!ro)setTimeout(()=>f.focus(),30)}
 function closeDetails(){const m=$('#acm');if(m)m.classList.remove('on')}
 

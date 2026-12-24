@@ -4,9 +4,9 @@
 (function () {
   const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
   let SRC = LS('acc_src') === 'google' ? 'google' : 'bing';
-  const GF = { q: '', st: 'all', ow: 'all', tr: 'all', geo: 'all', dt: 'all' };
+  const GF = { q: '', st: 'all', ow: 'all', tr: 'all', geo: 'all', dt: 'all', vt: 'all' };
   let G = { headers: [], rows: [] }, NEW = null, sortC = null, sortD = 1;
-  const DD_COLS = ['date', 'geo', 'transfer status', 'owner', 'status'];
+  const DD_COLS = ['date', 'vertical', 'geo', 'transfer status', 'owner', 'status'];
   const low = (x) => String(x ?? '').trim().toLowerCase();
   const curView = () => { const n = document.querySelector('.nav.on'); return n && n.dataset.v; };
   const canEdit = () => { const P = PERM(); return P.admin || ['rec', 'xfer', 'dir'].some((k) => PL(k) === 'edit'); };
@@ -102,8 +102,11 @@
   }
 
   // ---------- Account Records · Google ----------
-  const opts = (h) => [...new Set(G.rows.map((r) => val(r, h)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const FIL = [['st', 'Status', 'All statuses'], ['tr', 'Transfer Status', 'All transfer'], ['ow', 'Owner', 'All owners'], ['geo', 'Geo', 'All GEOs'], ['dt', 'Date', 'All months']];
+  // Vertical offers the same list as Bing (Dropdown Settings) plus anything already in the column
+  const gRow = (r) => ({ _google: true, 'Account ID': val(r, 'Account ID'), 'Account Alias': val(r, 'Account Alias'), Vertical: val(r, 'Vertical'), GEO: val(r, 'Geo'),
+    'Account Status': val(r, 'Status'), 'Transfer Status': val(r, 'Transfer Status'), Owner: val(r, 'Owner'), Ante_POD_Owner: val(r, 'Ante_POD_Owner'), Month: val(r, 'Date') });
+  const opts = (h) => { const used = [...new Set(G.rows.map((r) => val(r, h)).filter(Boolean))].sort((a, b) => a.localeCompare(b)); return low(h) === 'vertical' && typeof OPT !== 'undefined' ? [...new Set([...(OPT.Vertical || []), ...used])] : used; };
+  const FIL = [['vt', 'Vertical', 'All verticals'], ['st', 'Status', 'All statuses'], ['tr', 'Transfer Status', 'All transfer'], ['ow', 'Owner', 'All owners'], ['geo', 'Geo', 'All GEOs'], ['dt', 'Date', 'All months']];
   function list() {
     let L = G.rows.filter((r) => FIL.every(([k, h]) => GF[k] === 'all' || (GF[k] === '—' ? !val(r, h) : val(r, h) === GF[k])));
     if (GF.q) { const re = QR(GF.q); L = L.filter((r) => r.values.join(' ').toLowerCase().match(re)); }
@@ -144,6 +147,7 @@
         const td = document.createElement('td'), v = val(r, h), k = low(h);
         if (!ed || (locked(h) && r !== NEW)) {
           td.innerHTML = (locked(h) && ed ? '<span class="lockc" title="Members cannot change ' + esc(h) + '. Ask a manager or admin.">🔒 ' : '<span class="' + (pill(h, v) ? 'pl ' + pill(h, v) : '') + '">') + esc(v || '—') + '</span>';
+          if (k === 'account id' && v && window.detBtnFor) td.append(window.detBtnFor(gRow(r)));
         } else if (DD_COLS.includes(k)) {
           const b = dd([EMPTY, ...opts(h)], v || 'Select…', (x) => setCell(r, h, x), 'c' + (pill(h, v) ? ' gp-' + pill(h, v) : ''), (q) => 'Use “' + q + '”');
           td.append(b);
@@ -153,6 +157,7 @@
           if (k === 'website') i.style.width = '230px';
           i.onchange = () => setCell(r, h, i.value); i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); if (e.key === 'Escape' && r === NEW) { NEW = null; renderRec(); } };
           td.append(i);
+          if (k === 'account id' && r !== NEW && v && window.detBtnFor) { td.style.whiteSpace = 'nowrap'; i.style.width = '150px'; td.append(window.detBtnFor(gRow(r))); }
           if (k === 'website' && v) { const a = document.createElement('a'); a.href = /^https?:/i.test(v) ? v : 'https://' + v; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '↗'; a.className = 'glink'; a.title = 'Open website'; td.append(a); }
         }
         tr.append(td);
