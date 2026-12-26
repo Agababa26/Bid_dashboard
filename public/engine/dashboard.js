@@ -740,7 +740,7 @@ function renderX(){
 }
 
 // ---------- page 2: website accounts ----------
-let WS={},WC={};const WF={st:'all',ls:'all',dm:'all',vn:'all',cb:'all',nt:'all',k:false},WN={geo:'',acc:''};
+let WS={},WC={};const WF={ai:'all',st:'all',ls:'all',dm:'all',vn:'all',cb:'all',nt:'all',k:false},WN={geo:'',acc:''};
 const nrm=u=>String(u||'').toLowerCase().trim().replace(/^[a-z]+:\/\//,'').replace(/^www\./,'').split(/[\/?#\s]/)[0];
 const accOf=w=>w.acc?(rows.find(x=>x['Account ID']===w.acc)||null):accFor(w.link);
 const accFor=l=>{const k=nrm(l);if(!k)return null;return rows.find(x=>webs(x).some(w=>nrm(w)===k))||null};
@@ -801,7 +801,8 @@ function renderW(){
  const G=[['st','Status',[['all','All'],['Active','Active'],['Suspended','Suspended'],['Requested','Requested'],['none','No account']],o=>o.st],['ls','License',[['all','All'],['License Obtained','License Obtained'],['Apply for License','Apply for License'],['License Denied','License Denied']],o=>o.ls],['dm','Domain',[['all','All'],['Active','Active'],['Review','To review'],['Killed Domain','Killed']],o=>o.ac]];
  {const gV=o=>String(WS[o.id]&&WS[o.id].vendor||'').trim()||'—',gB=o=>String(WS[o.id]&&WS[o.id].by||'').trim()||'—',opts=f=>{const c={};all.forEach(o=>{const v=f(o);c[v]=(c[v]||0)+1});return [['all','All'],...Object.keys(c).sort((a,b)=>(a==='—')-(b==='—')||c[b]-c[a]||a.localeCompare(b)).map(v=>[v,v==='—'?'Not set':esc(v)])]};
   const gN=o=>String(WS[o.id]&&WS[o.id].note||'').trim()?'yes':'no';
-  G.push(['vn','Vendor',opts(gV),gV],['cb','Created by',opts(gB),gB],['nt','Note',[['all','All'],['yes','Has a note'],['no','No note']],gN]);
+  const gA=o=>{const v=String(WS[o.id]&&WS[o.id].acc||'').trim();return !v?'empty':(rows.some(x=>x['Account ID']===v)?'linked':'manual')};
+  G.push(['ai','Account ID',[['all','All'],['empty','No Account ID'],['manual','Typed ID (not in Account Records)'],['linked','In Account Records']],gA],['vn','Vendor',opts(gV),gV],['cb','Created by',opts(gB),gB],['nt','Note',[['all','All'],['yes','Has a note'],['no','No note']],gN]);
   G.forEach(g=>{if(WF[g[0]]!=='all'&&!g[2].some(o=>o[0]===WF[g[0]]))WF[g[0]]='all'})}
  {const w=$('#wfs');w.innerHTML='';let any=false;
   G.forEach((g,i)=>{const base=all.filter(o=>G.every((g2,j)=>j===i||WF[g2[0]]==='all'||g2[3](o)===WF[g2[0]]));
